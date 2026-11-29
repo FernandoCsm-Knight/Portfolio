@@ -151,6 +151,7 @@ function App() {
   const isAdmin = route === '/admin';
   const isPhotos = route === '/photos';
   const rotaConhecida = ROTAS.includes(route);
+  const isHome = route === '/';
   const handlePageReady = useCallback(() => setCarregando(false), []);
 
   return (
@@ -158,7 +159,9 @@ function App() {
       <Analytics />
       <SpeedInsights />
       <LoadingScreen visible={carregando} route={route} />
-      <CustomCursor clickEffectsEnabled={route === '/'} />
+      {/* O submarino é o cursor da home, onde ele mergulha, atira e esbarra
+          nos peixes. As outras páginas ficam com o cursor do sistema. */}
+      {isHome && <CustomCursor />}
       {!isAdmin && <LanguageSwitcher />}
       {!isAdmin && <StatusBadges />}
       {!isAdmin && <SonarNav route={route} />}
@@ -191,7 +194,7 @@ function App() {
           </Suspense>
         )}
         {isPhotos && <PhotoEasterEgg onReady={handlePageReady} />}
-        {!isProjectMap && !isSobre && !isPrecos && !isContato && !isAdmin && !isPhotos && rotaConhecida && <HomePage onReady={handlePageReady} />}
+        {isHome && <HomePage onReady={handlePageReady} />}
         {!rotaConhecida && <NotFound onReady={handlePageReady} />}
       </ErrorBoundary>
     </>

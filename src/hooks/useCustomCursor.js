@@ -2,18 +2,21 @@ import { useEffect, useRef } from 'react';
 import { cancelarTorpedos, lancarTorpedo } from '../services/torpedo';
 
 /**
- * Cursor submarino: a luz acompanha o mouse instantaneamente e o veículo
- * segue com lerp, apontando para o deslocamento restante. Alterna a classe
- * "alvo" quando o mouse está sobre um elemento interativo.
+ * Cursor submarino da home: a luz acompanha o mouse instantaneamente e o
+ * veículo segue com lerp, apontando para o deslocamento restante. Alterna a
+ * classe "alvo" quando o mouse está sobre um elemento interativo, dispara
+ * torpedos no clique e rola a página ao encostar nas bordas.
+ *
+ * Só é montado na rota `/` (ver App.jsx): as outras páginas usam o cursor do
+ * sistema. Sair da home desmonta o componente, e a limpeza abaixo devolve o
+ * cursor nativo, cancela torpedos e para a rolagem pelas bordas.
  */
-export function useCustomCursor({ clickEffectsEnabled = true } = {}) {
+export function useCustomCursor() {
   const ringRef = useRef(null);
-  const labelRef = useRef(null);
 
   useEffect(() => {
     const ring = ringRef.current;
-    const label = labelRef.current;
-    if (!ring || !label) return undefined;
+    if (!ring) return undefined;
 
     const mobileMedia = matchMedia('(max-width: 760px)');
     const bolhasClique = new Set();
@@ -50,7 +53,7 @@ export function useCustomCursor({ clickEffectsEnabled = true } = {}) {
       }
     }
 
-    if (clickEffectsEnabled) window.addEventListener('click', handleMobileBubbleClick);
+    window.addEventListener('click', handleMobileBubbleClick);
 
     /* Em telas touch o cursor nem é exibido; não há motivo para manter um
        listener e um loop de animação ativos. */
@@ -60,11 +63,6 @@ export function useCustomCursor({ clickEffectsEnabled = true } = {}) {
         bolhasClique.forEach(removerBolhaClique);
       };
     }
-
-    /* Só agora escondemos o cursor nativo. Enquanto o `cursor:none` era global
-       no CSS, qualquer falha em carregar/montar este efeito deixava a página
-       sem cursor visível nenhum — e o ponteiro do sistema não volta sozinho. */
-    document.body.classList.add('cursor-personalizado');
 
     const cur = {
       x: window.innerWidth / 2,
@@ -77,7 +75,6 @@ export function useCustomCursor({ clickEffectsEnabled = true } = {}) {
       ativo: false,
       bloqueiaScroll: false,
     };
-    let nativeMode = false;
     let scrollRafId = null;
     let ultimoScroll = 0;
 
@@ -169,11 +166,18 @@ export function useCustomCursor({ clickEffectsEnabled = true } = {}) {
     }
 
     function handlePointerMove(e) {
-      if (nativeMode) return;
+      /* O cursor do sistema só some no primeiro movimento, quando o submarino
+         passa a existir no lugar dele. Escondê-lo já na montagem deixava a
+         tela sem cursor nenhum ao voltar para a home pela navegação, até o
+         mouse se mexer — o submarino nasce fora da tela. */
+      if (!cur.ativo) {
+        document.body.classList.add('cursor-personalizado');
+        cur.rx = e.clientX;
+        cur.ry = e.clientY;
+      }
       cur.ativo = true;
       cur.x = e.clientX;
       cur.y = e.clientY;
-      label.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
       cur.hover = e.target instanceof Element && !!e.target.closest('a,button,[data-alvo]');
       cur.bloqueiaScroll = e.target instanceof Element
         && !!e.target.closest('a,button,input,textarea,select,[data-alvo],#sonar');
@@ -188,7 +192,7 @@ export function useCustomCursor({ clickEffectsEnabled = true } = {}) {
     }
 
     function handleClick(e) {
-      if (nativeMode || mobileMedia.matches) return;
+      if (mobileMedia.matches) return;
       if (!cur.ativo || e.button !== 0 || e.defaultPrevented) return;
       if (e.target instanceof Element
           && e.target.closest('a,button,input,textarea,select,[data-alvo]')) return;
@@ -200,64 +204,32 @@ export function useCustomCursor({ clickEffectsEnabled = true } = {}) {
       });
     }
 
-    /* Usado pelo mapa de expedições (/projects): sua cena dispara este mesmo
-       evento ao passar sobre um marcador de projeto. A home não usa mais
-       criaturas clicáveis, então aqui só o mapa aciona isto. */
-    function handleFishHover(e) {
-      if (nativeMode) return;
-      cur.fish = Boolean(e.detail?.active);
-      ring.classList.toggle('peixe', cur.fish);
-      label.classList.toggle('visivel', cur.fish);
-      if (cur.fish) {
-        label.querySelector('.alvo-rotulo').textContent = e.detail?.rotulo || 'DESTINO';
-        label.querySelector('.alvo-titulo').textContent = e.detail?.title || '';
-      }
-    }
-
+    /* A cena do oceano avisa quando o submarino está sobre um peixe. */
     function handleCreatureHover(e) {
-      if (nativeMode) return;
       cur.fish = Boolean(e.detail?.active);
       ring.classList.toggle('peixe', cur.fish);
       if (rafId === null) rafId = requestAnimationFrame(animateRing);
     }
 
-    function handleNativeCursor(e) {
-      nativeMode = Boolean(e.detail?.active);
-      document.body.classList.toggle('cursor-personalizado', !nativeMode);
-      document.body.classList.toggle('cursor-nativo-projetos', nativeMode);
-      if (!nativeMode) return;
-      cur.ativo = false;
-      cur.fish = false;
-      pararRolagemBorda();
-      ring.classList.remove('alvo', 'peixe', 'movendo');
-      label.classList.remove('visivel');
-      cancelarTorpedos();
-    }
-
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     document.documentElement.addEventListener('pointerleave', handlePointerLeave);
-    if (clickEffectsEnabled) window.addEventListener('click', handleClick);
-    window.addEventListener('ocean-project-hover', handleFishHover);
+    window.addEventListener('click', handleClick);
     window.addEventListener('ocean-fish-hover', handleCreatureHover);
-    window.addEventListener('ocean-native-cursor', handleNativeCursor);
 
     return () => {
       if (rafId !== null) cancelAnimationFrame(rafId);
       pararRolagemBorda();
       document.body.classList.remove('cursor-personalizado');
-      document.body.classList.remove('cursor-nativo-projetos');
       window.removeEventListener('pointermove', handlePointerMove);
       document.documentElement.removeEventListener('pointerleave', handlePointerLeave);
       window.removeEventListener('click', handleClick);
       window.removeEventListener('click', handleMobileBubbleClick);
-      window.removeEventListener('ocean-project-hover', handleFishHover);
       window.removeEventListener('ocean-fish-hover', handleCreatureHover);
-      window.removeEventListener('ocean-native-cursor', handleNativeCursor);
       anunciarPosicaoSubmarino(false);
       cancelarTorpedos();
       bolhasClique.forEach(removerBolhaClique);
     };
-  }, [clickEffectsEnabled]);
+  }, []);
 
-  return { ringRef, labelRef };
+  return { ringRef };
 }

@@ -170,19 +170,6 @@ export function useProjectMapScene(onReady, { labels, locale }) {
     canvas.addEventListener('wheel', handleWheel, { passive: false });
     window.addEventListener('keydown', handleKeyDown);
 
-    /* Mesmo evento que a cena do oceano dispara na home, então o rótulo do
-       cursor (#c-alvo) e o realce do anel funcionam aqui sem nenhum código
-       novo do lado do cursor. */
-    function anunciarHover(projeto) {
-      window.dispatchEvent(new CustomEvent('ocean-project-hover', {
-        detail: {
-          active: Boolean(projeto),
-          title: projeto?.title || '',
-          rotulo: labels.project,
-        },
-      }));
-    }
-
     let rafId;
     const deveDesenhar = createFramePacer(reducedMotion);
     let framesAquecidos = 0;
@@ -202,12 +189,10 @@ export function useProjectMapScene(onReady, { labels, locale }) {
       }
       const hover = frame?.hoveredProject ?? null;
       const hoverLetra = Boolean(frame?.letterHovered);
-      const hoverMudou = hover !== ultimoHover;
-      if (hoverMudou) {
+      /* Sobre um cartão (ou sobre a letra de peixes), o canvas troca o
+         cursor de arrastar pela mãozinha — ver `.sobre-card` no CSS. */
+      if (hover !== ultimoHover || hoverLetra !== ultimoHoverLetra) {
         ultimoHover = hover;
-        anunciarHover(hover);
-      }
-      if (hoverMudou || hoverLetra !== ultimoHoverLetra) {
         ultimoHoverLetra = hoverLetra;
         canvas.classList.toggle('sobre-card', Boolean(hover) || hoverLetra);
       }
@@ -227,8 +212,6 @@ export function useProjectMapScene(onReady, { labels, locale }) {
       canvas.removeEventListener('wheel', handleWheel);
       canvas.classList.remove('arrastando', 'sobre-card');
       window.removeEventListener('keydown', handleKeyDown);
-      /* sem isto o rótulo fica preso na tela ao voltar para a home */
-      anunciarHover(null);
       api.dispose();
     };
   }, [labels, locale, onReady]);

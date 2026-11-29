@@ -82,13 +82,12 @@ body{
   overflow-x:hidden;
   overflow-x:clip;
 }
-/* a classe é adicionada por useCustomCursor apenas quando o cursor customizado
-   está de fato ativo (ponteiro fino + efeito montado). */
+/* A classe é posta por useCustomCursor no primeiro movimento do mouse na
+   home (ponteiro fino): é o único lugar com cursor submarino. As outras
+   páginas nunca a recebem e ficam com o cursor do sistema. */
 body.cursor-personalizado,
 body.cursor-personalizado a,
 body.cursor-personalizado button{cursor:none}
-body.cursor-nativo-projetos #c-sub,
-body.cursor-nativo-projetos #c-alvo{opacity:0;visibility:hidden}
 ::selection{background:var(--gold);color:#04121f}
 
 .seletor-idioma{
@@ -316,28 +315,7 @@ canvas#mar{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block
   }
 }
 
-/* Rótulo do destino sob o cursor, usado pelo mapa de expedições: sem ele,
-   clicar num marcador é apostar às cegas em que link vai abrir. Acompanha o
-   ponto (não o anel, que tem lerp) para o texto não "nadar" atrás do cursor. */
-#c-alvo{
-  position:fixed;top:0;left:0;z-index:9999;pointer-events:none;
-  transform:translate(-100px,-100px);
-  padding-left:26px;margin-top:16px;
-  display:flex;flex-direction:column;gap:3px;
-  opacity:0;transition:opacity .2s;
-}
-#c-alvo.visivel{opacity:1}
-#c-alvo .alvo-rotulo{
-  font-family:var(--f-mono);font-size:var(--fs-2xs);font-weight:700;
-  letter-spacing:var(--track-wide);color:var(--gold);
-}
-#c-alvo .alvo-titulo{
-  font-family:var(--f-serif);font-size:23px;font-weight:600;
-  letter-spacing:.01em;color:var(--gold-claro);
-  text-shadow:0 2px 12px rgba(1,6,14,.85);
-  white-space:nowrap;
-}
-@media(pointer:coarse){#c-sub,#c-alvo{display:none}}
+@media(pointer:coarse){#c-sub{display:none}}
 
 /* ===== HUD DE MERGULHO ===== */
 #hud{
@@ -370,13 +348,25 @@ canvas#mar{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block
 }
 #sonar.aberto{transform:translate(0,0) scale(1)}
 #sonar svg{width:100%;height:100%;overflow:visible}
+/* Cobre exatamente o disco do SVG (raio 196 num quadro de 480). O cônico
+   cresce no sentido horário, como a rotação: o rastro sobe devagar até a
+   linha em 300° (atrás dela) e a linha apaga em poucos graus (à frente).
+   Mesma receita e mesma translucidez da varredura de /pricing. A linha fica
+   em 300°: SonarNav.jsx usa esse número para sincronizar o apito dos botões. */
 #sonar .varredura{
-  transform-origin:240px 240px;
+  position:absolute;left:9.1667%;top:9.1667%;width:81.6667%;height:81.6667%;
+  border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 0deg,
+    transparent 0deg,
+    transparent 240deg,
+    rgba(56,189,227,.1) 300deg,
+    transparent 306deg,
+    transparent 360deg);
 }
 /* só gira enquanto o menu está aberto — parado, é trabalho de GPU desperdiçado
    fora da tela o tempo todo */
 #sonar.aberto .varredura{
-  animation:varre 7s linear infinite;
+  animation:varre var(--varredura-s,7s) linear infinite;
 }
 @keyframes varre{to{transform:rotate(360deg)}}
 #sonar .item{
@@ -416,6 +406,22 @@ canvas#mar{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block
   transition:opacity .2s;
 }
 #sonar.aberto .item{opacity:1;transform:translate(-50%,-50%) scale(1)}
+/* Apito: quando a linha da varredura cruza o botão, um anel aqua acende nele
+   e se expande. Mesmo período da varredura; o atraso de cada botão
+   (--apito, calculado pelo ângulo em SonarNav.jsx) põe o anel no instante
+   exato da passagem. Ambos começam juntos, quando o menu abre. */
+#sonar .item::after{
+  content:'';position:absolute;inset:-1px;border-radius:50%;pointer-events:none;
+  border:1.5px solid rgba(56,189,227,.85);
+  box-shadow:0 0 14px rgba(56,189,227,.55),inset 0 0 10px rgba(56,189,227,.3);
+  opacity:0;
+}
+#sonar.aberto .item::after{animation:apito var(--varredura-s,7s) ease-out var(--apito,0s) infinite}
+@keyframes apito{
+  0%{opacity:.95;transform:scale(1)}
+  16%{opacity:0;transform:scale(1.75)}
+  100%{opacity:0;transform:scale(1.75)}
+}
 #sonar .item:hover{border-color:var(--vidro-borda-ativa);color:var(--gold-claro);box-shadow:var(--vidro-sombra-ativa)}
 #sonar .item:hover span,#sonar .item:focus-visible span,#sonar .item.ativa span{opacity:1}
 #sonar .item.ativa{
@@ -477,6 +483,7 @@ body.cursor-personalizado #btn-sonar{cursor:none}
   }
   #sonar.aberto{transform:translateX(-50%) translateY(0) scale(1)}
   #sonar .item{left:var(--mobile-left)!important;top:var(--mobile-top)!important}
+  #sonar.aberto .item::after{animation-delay:var(--apito-mobile,0s)}
   #btn-sonar{left:50%;right:auto;bottom:14px;transform:translateX(-50%)}
   #btn-sonar:hover{transform:translateX(-50%) scale(1.08)}
   #btn-sonar.oculto{transform:translateX(-50%) scale(.6)}
@@ -1184,7 +1191,6 @@ p strong{color:var(--texto);font-weight:600}
 }
 .mapa-projetos-canvas.sobre-card{cursor:pointer}
 .mapa-projetos-canvas.arrastando{cursor:grabbing}
-body.cursor-personalizado .mapa-projetos-canvas{cursor:none}
 .mapa-projetos-vazio{
   position:absolute;inset:0;z-index:1;display:grid;place-items:center;
   padding:0 32px;text-align:center;
@@ -1829,7 +1835,7 @@ footer{
    daqui, dois círculos de 36px + 8px de vão = 80px. Metade da diferença, 23px,
    é o quanto falta somar ao `right` do seletor para os centros baterem. */
 .status-badges{
-  position:fixed;top:62px;right:calc(clamp(18px,3vw,38px) + 23px);z-index:110;
+  position:fixed;top:68px;right:calc(clamp(18px,3vw,38px) + 23px);z-index:110;
   display:flex;flex-direction:row;align-items:center;gap:8px;
 }
 .status-badges .botao-valores,
@@ -2060,6 +2066,7 @@ footer{
   .sonar-varredura,.sonar-blip::after,.carregamento-linha i{animation:none}
   #c-sub.movendo .sub-helice,#c-sub.movendo .sub-bolha{animation:none}
   #sonar .varredura{animation:none}
+  #sonar.aberto .item::after{animation:none}
   #btn-sonar::after{animation:none}
   .rosa-anel-graus{animation:none}
   .nome-palavra,.competencia-icone,.nome-superficie::after,.bolhas-nome i{animation:none}

@@ -6,6 +6,25 @@ import { useSonarNav } from '../hooks/useSonarNav';
 import { useI18n } from '../i18n/context';
 
 const CX = 240, CY = 240, R_ITEM = 140, R_ITEM_MOBILE = 196;
+
+/* Uma volta da varredura, em segundos. A rotação (CSS) e o apito de cada
+   botão leem este mesmo número — ver --varredura-s no #sonar. */
+const VOLTA_S = 7;
+/* Onde fica a linha da varredura dentro do cônico (ver `#sonar .varredura`),
+   em graus a partir do topo, no sentido horário. */
+const LINHA_VARREDURA_GRAUS = 300;
+
+/**
+ * Quanto tempo depois de o menu abrir a linha da varredura cruza um botão.
+ * `angulo` é o do SVG (a partir da direita, horário); o cônico conta a partir
+ * do topo, daí os +90°. A rotação começa junto com o `.aberto`, então o
+ * atraso fica em sincronia com ela a cada volta.
+ */
+function atrasoDoApito(angulo) {
+  const doTopo = angulo + 90;
+  const graus = (((doTopo - LINHA_VARREDURA_GRAUS) % 360) + 360) % 360;
+  return `${((graus / 360) * VOLTA_S).toFixed(3)}s`;
+}
 const ICONES = {
   '#home': GiSubmarine,
   'about': GiPeriscope,
@@ -54,6 +73,7 @@ function SonarNav({ route }) {
       <nav
         id="sonar"
         className={open ? 'aberto' : ''}
+        style={{ '--varredura-s': `${VOLTA_S}s` }}
         aria-label={t('nav.label')}
         aria-hidden={!open}
         inert={!open}
@@ -65,10 +85,6 @@ function SonarNav({ route }) {
               <stop offset="55%" stopColor="#072330" />
               <stop offset="100%" stopColor="#03101c" />
             </radialGradient>
-            <linearGradient id="feixe" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="rgba(56,189,227,0)" />
-              <stop offset="100%" stopColor="rgba(56,189,227,.55)" />
-            </linearGradient>
           </defs>
           <circle cx="240" cy="240" r="196" fill="url(#marFundo)" />
           <circle cx="240" cy="240" r="196" fill="none" stroke="#858e91" strokeWidth="1.6" strokeOpacity=".6" />
@@ -84,15 +100,17 @@ function SonarNav({ route }) {
               />
             ))}
           </g>
-          <g className="varredura">
-            <path d="M240 240 L436 240 A196 196 0 0 0 407 138 Z" fill="url(#feixe)" opacity=".16" />
-            <line x1="240" y1="240" x2="436" y2="240" stroke="#38bde3" strokeWidth="1" strokeOpacity=".5" />
-          </g>
           <circle cx="240" cy="240" r="4" fill="#aeb5b7" />
         </svg>
+        {/* A varredura é uma camada à parte, e não um setor do SVG: um
+            gradiente cônico deixa o rastro esmaecer atrás da linha, como na
+            página de valores. O setor antigo tinha gradiente linear e girava
+            como uma fatia uniforme, com as duas bordas duras. */}
+        <div className="varredura" aria-hidden="true" />
         {NAV_ITEMS.map((it, i) => {
           const a = (it.ang * Math.PI) / 180;
-          const mobileAngle = ((200 + (140 * i) / Math.max(1, NAV_ITEMS.length - 1)) * Math.PI) / 180;
+          const mobileGraus = 200 + (140 * i) / Math.max(1, NAV_ITEMS.length - 1);
+          const mobileAngle = (mobileGraus * Math.PI) / 180;
           const ativa = activeHref === it.href;
           const Icone = ICONES[it.href] ?? GiRadarSweep;
           const labelKey = { '#home': 'home', about: 'about', projects: 'projects', contact: 'contact' }[it.href];
@@ -108,6 +126,8 @@ function SonarNav({ route }) {
                 '--mobile-left': `${(CX + Math.cos(mobileAngle) * R_ITEM_MOBILE) / 4.8}%`,
                 '--mobile-top': `${(CY + Math.sin(mobileAngle) * R_ITEM_MOBILE) / 4.8}%`,
                 '--atraso': `${i * 0.05}s`,
+                '--apito': atrasoDoApito(it.ang),
+                '--apito-mobile': atrasoDoApito(mobileGraus),
               }}
               onClick={fecharAposNavegar}
               aria-label={label}

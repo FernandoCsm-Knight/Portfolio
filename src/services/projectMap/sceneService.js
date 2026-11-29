@@ -70,7 +70,6 @@ export function createProjectMapScene(canvas, projects, { reducedMotion = false,
   let targetRotY = 0;
   let hoveredProject = null;
   let oceanVisibility = 1;
-  let nativeCursorAnnounced = false;
   let last = performance.now();
 
   function resize(width, height) {
@@ -160,10 +159,6 @@ export function createProjectMapScene(canvas, projects, { reducedMotion = false,
     scene.rotation.y += (targetRotY - scene.rotation.y) * ease;
     if (pointer.active) updatePointerWorld();
     const fishState = fishOcean.update(now / 1000, dt, pointer, camera);
-    if (fishState.exploded && !nativeCursorAnnounced) {
-      nativeCursorAnnounced = true;
-      window.dispatchEvent(new CustomEvent('ocean-native-cursor', { detail: { active: true } }));
-    }
     const oceanTarget = fishState.consolidated ? 0 : 1;
     const oceanEase = reducedMotion ? 1 : Math.min(1, dt * 1.65);
     oceanVisibility += (oceanTarget - oceanVisibility) * oceanEase;
@@ -191,9 +186,6 @@ export function createProjectMapScene(canvas, projects, { reducedMotion = false,
   }
 
   function dispose() {
-    if (nativeCursorAnnounced) {
-      window.dispatchEvent(new CustomEvent('ocean-native-cursor', { detail: { active: false } }));
-    }
     disposeSceneResources(scene);
     renderer.dispose();
   }
