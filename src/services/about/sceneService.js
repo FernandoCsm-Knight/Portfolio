@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { rnd } from '../ocean/utils';
 import { disposeSceneResources, getWebGLPixelRatio, precompileRenderer } from '../ocean/webglUtils';
+import { createAdaptiveResolution } from '../scene/framePacing';
+import { medirViewport } from '../scene/viewportSync';
 import { makeKelpForest } from './kelp';
 
 /* Deslocamento total da câmera entre o topo e o fim da página. Bem menor que
@@ -39,11 +41,17 @@ function texturaRaio() {
  */
 export function createAboutScene(canvas, { reducedMotion = false } = {}) {
   const fMov = reducedMotion ? 0.3 : 1;
+  const telaTatil = matchMedia('(pointer: coarse)').matches;
 
+  /* Mesma calibração da home: sem MSAA no toque (poeira e feixes são pontos
+     e gradientes suaves, onde o serrilhado não aparece numa tela densa) e
+     resolução interna que cede antes da fluidez. */
   const renderer = new THREE.WebGLRenderer({
-    canvas, antialias: true, alpha: true, stencil: false, powerPreference: 'high-performance',
+    canvas, antialias: !telaTatil, alpha: true, stencil: false, powerPreference: 'high-performance',
   });
-  renderer.setPixelRatio(getWebGLPixelRatio(window.innerWidth));
+  let { largura: larguraViewport, altura: alturaViewport } = medirViewport();
+  const resolucao = createAdaptiveResolution({ reducedMotion, escalaMinima: telaTatil ? 0.6 : 0.85 });
+  renderer.setPixelRatio(getWebGLPixelRatio(larguraViewport));
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 260);
   cam.position.set(0, 0, 52);
@@ -119,7 +127,9 @@ export function createAboutScene(canvas, { reducedMotion = false } = {}) {
   let decorrido = 0;
 
   function resize(largura, altura) {
-    renderer.setPixelRatio(getWebGLPixelRatio(largura));
+    larguraViewport = largura;
+    alturaViewport = altura;
+    renderer.setPixelRatio(getWebGLPixelRatio(largura) * resolucao.escala);
     renderer.setSize(largura, altura, false);
     cam.aspect = largura / altura;
     cam.updateProjectionMatrix();
@@ -140,6 +150,11 @@ export function createAboutScene(canvas, { reducedMotion = false } = {}) {
     ultimoInstante = agora;
     decorrido += dt;
     const t = decorrido;
+
+    if (resolucao.amostrar(dt, agora)) {
+      renderer.setPixelRatio(getWebGLPixelRatio(larguraViewport) * resolucao.escala);
+      renderer.setSize(larguraViewport, alturaViewport, false);
+    }
 
     camY += (alvoY - camY) * Math.min(1, dt * 3.2);
     const prof = Math.min(1, Math.max(0, -camY / DESCIDA));
@@ -173,8 +188,9 @@ export function createAboutScene(canvas, { reducedMotion = false } = {}) {
     renderer.render(scene, cam);
   }
 
-  function prepare() {
-    return precompileRenderer(renderer, scene, cam);
+  async function prepare() {
+    await precompileRenderer(renderer, scene, cam);
+    resolucao.reiniciar();
   }
 
   function dispose() {

@@ -3,6 +3,7 @@ import { PROFUNDIDADE_MAX_M } from '../services/ocean/constants';
 import { criarFundoOceano } from '../services/ocean/backgroundLayers';
 import { attachViewportSync, medirViewport } from '../services/scene/viewportSync';
 import { useSceneMount } from './useSceneMount';
+import { createFramePacer } from '../services/scene/framePacing';
 
 const HUD_INICIAL = {
   depthMeters: 0,
@@ -68,17 +69,11 @@ export function useOceanScene(onReady) {
     window.addEventListener('ocean-torpedo-step', handleTorpedoStep);
 
     let rafId;
-    /* 45fps não divide 120Hz nem 60Hz: o cap fazia frames caírem de forma
-       irregular (judder visível). 60 divide as duas taxas comuns. O celular
-       também roda a 60: a câmera acompanha a rolagem, e com a cena a 30fps o
-       fundo andava em degraus enquanto o texto deslizava a 60/120Hz. O custo
-       extra foi compensado com menos pixels (teto de DPR e sem MSAA). */
-    const frameInterval = reducedMotion ? 1000 / 30 : 1000 / 60;
-    /* Os timestamps do rAF oscilam ~1ms. Sem folga, um quadro que chega a
-       16,5ms de um intervalo de 16,7 é pulado e o seguinte sai com o dobro do
-       tempo — o ritmo vira 16/33/16/33, pior que um teto estável. */
-    const toleranciaFrame = 2;
-    let lastFrameTime = 0;
+    /* O celular também roda a 60: a câmera acompanha a rolagem, e com a cena
+       a 30fps o fundo andava em degraus enquanto o texto deslizava a
+       60/120Hz. O custo extra foi compensado com menos pixels (teto de DPR,
+       sem MSAA e resolução adaptativa). Ritmo e tolerância: ver framePacing. */
+    const deveDesenhar = createFramePacer(reducedMotion);
     let framesAquecidos = 0;
     let last = { depthMeters: -1 };
     let ultimoHudUpdate = 0;
@@ -86,12 +81,7 @@ export function useOceanScene(onReady) {
     const fundo = fundoRef.current ? criarFundoOceano(fundoRef.current) : null;
     function loop(now) {
       rafId = requestAnimationFrame(loop);
-      if (document.hidden) return;
-      const decorrido = now - lastFrameTime;
-      if (decorrido < frameInterval - toleranciaFrame) return;
-      /* Avança a grade de tempo em passos fixos para manter o ritmo médio;
-         depois de uma pausa longa (aba oculta, travada) recomeça do agora. */
-      lastFrameTime = decorrido > frameInterval * 2 ? now : lastFrameTime + frameInterval;
+      if (document.hidden || !deveDesenhar(now)) return;
       const frame = api.update();
       const hoverPeixe = Boolean(frame.fishHovered);
       if (hoverPeixe !== ultimoHoverPeixe) {

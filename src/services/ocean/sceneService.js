@@ -3,6 +3,8 @@ import { rnd } from './utils';
 import { optimizeParticleGeometry } from './particleBudget';
 import { PROF, LARG } from './constants';
 import { aquecerUploads, disposeSceneResources, getWebGLPixelRatio, precompileRenderer } from './webglUtils';
+import { createAdaptiveResolution } from '../scene/framePacing';
+import { medirViewport } from '../scene/viewportSync';
 import {
   construirPeixeOrganico,
   construirCoralOrganico,
@@ -39,9 +41,11 @@ export function createOceanScene(canvas, { reducedMotion = false } = {}) {
   const renderer = new THREE.WebGLRenderer({
     canvas, antialias: !telaTatil, alpha: true, stencil: false, powerPreference: 'high-performance',
   });
-  let larguraViewport = window.innerWidth;
-  let alturaViewport = window.innerHeight;
-  let escalaResolucao = 1;
+  let { largura: larguraViewport, altura: alturaViewport } = medirViewport();
+  /* No celular a resolução pode cair bem mais antes de mexer na fluidez: uma
+     cena de partículas suaves perde pouco com 0.6x, e um quadro perdido
+     durante a rolagem aparece muito mais. */
+  const resolucao = createAdaptiveResolution({ reducedMotion: reduz, escalaMinima: telaTatil ? 0.6 : 0.85 });
   renderer.setPixelRatio(getWebGLPixelRatio(larguraViewport));
   const scene = new THREE.Scene();
   /* máscara redonda compartilhada por todos os materiais de partícula */
@@ -585,27 +589,15 @@ export function createOceanScene(canvas, { reducedMotion = false } = {}) {
   let ultimoInstante = performance.now();
   let elapsed = 0;
   let acum = 0;
-  // Com movimento reduzido o loop roda a 30 fps. Seus 33 ms normais nao devem
-  // ser confundidos com perda de desempenho de uma cena de 60 fps.
-  const intervaloAlvo = reduz ? 1 / 30 : 1 / 60;
-  const limiteLento = reduz ? 1 / 26 : 1 / 45;
-  const limiteRapido = reduz ? 1 / 29 : 1 / 54;
-  /* No celular a resolução pode cair bem mais antes de mexer na fluidez: uma
-     cena de partículas suaves perde pouco com 0.6x, e um quadro perdido
-     durante a rolagem aparece muito mais. */
-  const escalaMinima = telaTatil ? 0.6 : 0.85;
   /* Quão rápido a câmera alcança a rolagem. No toque o swipe é rápido e o
      atraso da suavização é lido como lentidão. */
   const respostaCamera = telaTatil ? 6 : 3.2;
-  let mediaTempoFrame = intervaloAlvo;
-  let ultimoAjusteResolucao = ultimoInstante;
-  let framesDesdeAjuste = 0;
 
   /* ============ API PÚBLICA ============ */
   function resize(width, height) {
     larguraViewport = width;
     alturaViewport = height;
-    renderer.setPixelRatio(getWebGLPixelRatio(width) * escalaResolucao);
+    renderer.setPixelRatio(getWebGLPixelRatio(width) * resolucao.escala);
     renderer.setSize(width, height, false);
     cam.aspect = width / height;
     cam.updateProjectionMatrix();
@@ -725,7 +717,7 @@ export function createOceanScene(canvas, { reducedMotion = false } = {}) {
     /* O relógio do laço começa agora, e não na construção da cena: sem isto o
        primeiro `update` veria todo o tempo de carregamento como um único `dt`. */
     ultimoInstante = performance.now();
-    ultimoAjusteResolucao = ultimoInstante;
+    resolucao.reiniciar(ultimoInstante);
   }
 
   function update() {
@@ -736,24 +728,10 @@ export function createOceanScene(canvas, { reducedMotion = false } = {}) {
     const t = elapsed;
 
     /* Se o dispositivo não sustenta o orçamento de ~20ms por quadro, reduz
-       gradualmente apenas a resolução interna do canvas. A geometria e o
-       número de partículas permanecem iguais; quando há folga, a nitidez
-       volta em passos pequenos para evitar oscilações. */
-    mediaTempoFrame += (dt - mediaTempoFrame) * 0.035;
-    framesDesdeAjuste++;
-    if (agora - ultimoAjusteResolucao > 2600 && framesDesdeAjuste > 55) {
-      const escalaAnterior = escalaResolucao;
-      if (mediaTempoFrame > limiteLento && escalaResolucao > escalaMinima) {
-        escalaResolucao = Math.max(escalaMinima, escalaResolucao - 0.15);
-      } else if (mediaTempoFrame < limiteRapido && escalaResolucao < 1) {
-        escalaResolucao = Math.min(1, escalaResolucao + 0.1);
-      }
-      if (escalaResolucao !== escalaAnterior) {
-        renderer.setPixelRatio(getWebGLPixelRatio(larguraViewport) * escalaResolucao);
-        renderer.setSize(larguraViewport, alturaViewport, false);
-      }
-      ultimoAjusteResolucao = agora;
-      framesDesdeAjuste = 0;
+       gradualmente apenas a resolução interna do canvas. */
+    if (resolucao.amostrar(dt, agora)) {
+      renderer.setPixelRatio(getWebGLPixelRatio(larguraViewport) * resolucao.escala);
+      renderer.setSize(larguraViewport, alturaViewport, false);
     }
 
     const camYAnterior = camY;

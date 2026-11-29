@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createProjectMapScene } from '../services/projectMap/sceneService';
 import { listProjects, localizeProject, projectsConfigured } from '../services/projects';
 import { useSceneMount } from './useSceneMount';
+import { createFramePacer } from '../services/scene/framePacing';
 
 /**
  * Monta a cena do mapa de expedições (/projects): busca os projetos no
@@ -183,16 +184,13 @@ export function useProjectMapScene(onReady, { labels, locale }) {
     }
 
     let rafId;
-    /* 60 divide 60Hz e 120Hz; 45 não dividia nenhum dos dois e produzia judder */
-    const frameInterval = reducedMotion ? 1000 / 30 : 1000 / 60;
-    let lastFrameTime = 0;
+    const deveDesenhar = createFramePacer(reducedMotion);
     let framesAquecidos = 0;
     let ultimoHover = null;
     let ultimoHoverLetra = false;
     function loop(now) {
       rafId = requestAnimationFrame(loop);
-      if (document.hidden || now - lastFrameTime < frameInterval) return;
-      lastFrameTime = now - ((now - lastFrameTime) % frameInterval);
+      if (document.hidden || !deveDesenhar(now)) return;
       if (pendingPointer) {
         api.updatePointer(pendingPointer.x, pendingPointer.y);
         pendingPointer = null;

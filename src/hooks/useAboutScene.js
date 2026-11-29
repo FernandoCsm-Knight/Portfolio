@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react';
 import { attachViewportSync, medirViewport } from '../services/scene/viewportSync';
 import { useSceneMount } from './useSceneMount';
+import { createFramePacer } from '../services/scene/framePacing';
 
 /**
  * Monta a cena leve de fundo da página "sobre". Mesma estrutura do
@@ -43,13 +44,11 @@ export function useAboutScene(onReady) {
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
 
     let rafId;
-    const frameInterval = reducedMotion ? 1000 / 30 : 1000 / 60;
-    let ultimoFrame = 0;
+    const deveDesenhar = createFramePacer(reducedMotion);
     let framesAquecidos = 0;
     function loop(now) {
       rafId = requestAnimationFrame(loop);
-      if (document.hidden || now - ultimoFrame < frameInterval) return;
-      ultimoFrame = now - ((now - ultimoFrame) % frameInterval);
+      if (document.hidden || !deveDesenhar(now)) return;
       api.update();
       if (framesAquecidos < 4) {
         framesAquecidos++;
