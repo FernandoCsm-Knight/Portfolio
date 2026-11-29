@@ -273,7 +273,11 @@ function About() {
               const rotuloX = x < 30 ? '-15%' : x > 70 ? '-85%' : '-50%';
               return (
                 <li
-                  key={skill}
+                  /* Chave pelo nome canônico, nunca pelo traduzido: trocar o
+                     idioma com uma chave nova recriava o <li>, e o nó novo
+                     nascia sem o `transform` que a simulação escreve — todos
+                     empilhados no canto até algo acordar o laço. */
+                  key={SKILLS[index]}
                   className={index === 0 ? 'habilidade-nucleo' : undefined}
                   aria-label={skill}
                   data-label={skill}

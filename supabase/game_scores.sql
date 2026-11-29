@@ -20,6 +20,8 @@ create table if not exists public.game_scores (
   name text not null check (char_length(btrim(name)) between 2 and 16),
   score integer not null check (score >= 0),
   hits integer not null check (hits >= 0),
+  -- Esbarrões: peixes atingidos passando o submarino por eles (não gastam disparo).
+  bumps integer not null default 0 check (bumps >= 0),
   shots integer not null check (shots >= hits),
   max_combo integer not null check (max_combo >= 0),
   -- Uma partida, uma linha: reenviar o mesmo token de sessão bate aqui.
@@ -30,6 +32,11 @@ create table if not exists public.game_scores (
   moderated_at timestamptz,
   moderated_by uuid references auth.users(id) on delete set null
 );
+
+-- Tabelas criadas antes dos esbarrões ganham a coluna aqui; o arquivo inteiro
+-- continua seguro para rodar de novo.
+alter table public.game_scores
+  add column if not exists bumps integer not null default 0 check (bumps >= 0);
 
 create index if not exists game_scores_status_score_idx
   on public.game_scores (moderation_status, score desc);
@@ -65,9 +72,9 @@ alter table public.game_scores enable row level security;
 revoke all on table public.game_scores from anon, authenticated;
 
 -- Sem INSERT para anon/authenticated: só /api/score grava.
-grant select (id, name, score, hits, shots, max_combo, created_at)
+grant select (id, name, score, hits, bumps, shots, max_combo, created_at)
   on table public.game_scores to anon;
-grant select (id, name, score, hits, shots, max_combo, created_at, moderation_status, moderated_at)
+grant select (id, name, score, hits, bumps, shots, max_combo, created_at, moderation_status, moderated_at)
   on table public.game_scores to authenticated;
 grant update (moderation_status) on table public.game_scores to authenticated;
 grant delete on table public.game_scores to authenticated;

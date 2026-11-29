@@ -65,6 +65,7 @@ export default function GameResult({ resultado, sessao, onAgain, onExit }) {
         sessionToken: token,
         name: apelido,
         hits: resultado.acertos,
+        bumps: resultado.esbarroes,
         shots: resultado.disparos,
       });
       setEnvio('enviado');
@@ -94,6 +95,7 @@ export default function GameResult({ resultado, sessao, onAgain, onExit }) {
 
       <dl className="jogo-resultado-numeros">
         <div><dt>{t('game.hits')}</dt><dd>{resultado.acertos.length}</dd></div>
+        <div><dt>{t('game.bumps')}</dt><dd>{resultado.esbarroes.length}</dd></div>
         <div><dt>{t('game.accuracy')}</dt><dd>{precisao}%</dd></div>
         <div><dt>{t('game.maxCombo')}</dt><dd>{resultado.maiorCombo}</dd></div>
         <div><dt>{t('game.best')}</dt><dd>{fmt(resultado.recorde)}</dd></div>

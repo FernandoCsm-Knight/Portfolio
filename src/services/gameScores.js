@@ -33,17 +33,17 @@ export async function startGameSession() {
 }
 
 /**
- * Envia a partida. Vão os instantes dos acertos, não a pontuação: o servidor
- * refaz a conta com shared/gameScoring.js.
+ * Envia a partida. Vão os instantes dos acertos de torpedo e dos esbarrões, não
+ * a pontuação: o servidor refaz a conta com shared/gameScoring.js.
  *
  * @throws {Error} `SCORE_<status>` quando o servidor recusa
  */
-export async function submitScore({ sessionToken, name, hits, shots }) {
+export async function submitScore({ sessionToken, name, hits, bumps, shots }) {
   const token = await obterTokenRecaptcha('score');
   const resposta = await fetch('/api/score', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ token, sessionToken, name, hits, shots }),
+    body: JSON.stringify({ token, sessionToken, name, hits, bumps, shots }),
   });
   if (!resposta.ok) {
     const detalhe = await resposta.json().catch(() => null);
@@ -78,7 +78,7 @@ export function registrarRecorde(pontos) {
 export async function listScoresForModeration(status = 'pending') {
   return unwrap(requireSupabase()
     .from('game_scores')
-    .select('id,name,score,hits,shots,max_combo,created_at,moderation_status')
+    .select('id,name,score,hits,bumps,shots,max_combo,created_at,moderation_status')
     .eq('moderation_status', status)
     .order(status === 'pending' ? 'created_at' : 'score', { ascending: false })
     .limit(100));

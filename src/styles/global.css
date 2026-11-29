@@ -13,7 +13,6 @@
   --dourado-claro:#f6d391;
   --texto:#e8f2f2;
   --texto-2:#9db8c4;
-  --painel:rgba(4,16,26,.55);
   --linha:rgba(133,142,145,.28);
 
   /* tipografia: 2 famílias, papéis fixos */
@@ -33,20 +32,29 @@
   /* Cada parada da descida ocupa uma tela inteira. */
   --altura-secao:100vh;
 
-  /* Material dos controles de conteúdo — botões-bolha, setas de carrossel,
-     fechar de modal e a chamada de /contato: vidro escuro sob um realce de
-     luz no topo, com borda e texto em aço. É o que separa "ação" (cinza)
-     de "navegação" (aqua, no sonar e nos nós do grafo). Mexer aqui reflete em
-     todos eles de uma vez. */
-  --controle-borda:rgba(174,181,183,.42);
-  --controle-fundo:
-    radial-gradient(circle at 30% 20%,rgba(238,251,255,.14),transparent 42%),
-    rgba(4,16,26,.5);
-  --controle-sombra:inset 0 1px 0 rgba(255,255,255,.12),0 14px 34px rgba(1,6,14,.28);
-  --controle-sombra-ativa:
-    inset 0 1px 0 rgba(255,255,255,.18),
-    0 0 26px rgba(133,142,145,.24),
-    0 16px 36px rgba(1,6,14,.3);
+  /* Vidro fosco — o único material translúcido do site, tirado das bolhas de
+     competência do hero: um brilho aqua no canto superior esquerdo que se
+     dissolve em azul-noite, borda aqua fina, brilho interno e sombra longa.
+     Todo botão, controle, painel, HUD e rótulo de vidro usa estes tokens;
+     mexer aqui reflete no site inteiro.
+     Duas densidades do mesmo vidro:
+       --vidro-fundo        controles e botões (a bolha do hero);
+       --vidro-fundo-denso  superfícies onde se lê — painéis, HUDs, rótulos —
+                            a mesma do rótulo que surge sob a bolha do hero.
+     Exceções deliberadas: os nós do grafo seguem a mesma receita com a cor de
+     cada habilidade; as camadas que escurecem a página inteira (overlays de
+     /about e /contact, fundo dos modais) e o pedestal perolado do logo em
+     /contact não são componentes de vidro. */
+  --vidro-borda:rgba(56,189,227,.28);
+  --vidro-borda-ativa:rgba(56,189,227,.55);
+  --vidro-fundo:radial-gradient(circle at 35% 28%,rgba(56,189,227,.16),rgba(4,16,26,.38));
+  --vidro-fundo-denso:radial-gradient(circle at 35% 28%,rgba(56,189,227,.16),rgba(4,16,26,.82));
+  --vidro-sombra:inset 0 0 18px rgba(56,189,227,.08),0 12px 32px rgba(1,6,14,.2);
+  --vidro-sombra-ativa:
+    inset 0 0 18px rgba(56,189,227,.08),
+    0 0 30px rgba(56,189,227,.28),
+    0 12px 32px rgba(1,6,14,.28);
+  --vidro-desfoque:blur(5px);
   --controle-texto-ativo:#f3f5f5;
   --controle-transicao:transform .25s,border-color .25s,box-shadow .25s,color .25s;
 }
@@ -85,9 +93,9 @@ body.cursor-nativo-projetos #c-alvo{opacity:0;visibility:hidden}
 
 .seletor-idioma{
   position:fixed;top:20px;right:clamp(18px,3vw,38px);z-index:120;
-  display:flex;gap:2px;padding:4px;border:1px solid rgba(174,181,183,.2);border-radius:99px;
-  background:rgba(3,12,20,.7);box-shadow:0 10px 28px rgba(1,6,14,.24);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  display:flex;gap:2px;padding:4px;border:1px solid var(--vidro-borda);border-radius:99px;
+  background:var(--vidro-fundo-denso);box-shadow:var(--vidro-sombra);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
 }
 .seletor-idioma button{
   min-width:38px;height:30px;padding:0 8px;border:0;border-radius:99px;
@@ -95,7 +103,7 @@ body.cursor-nativo-projetos #c-alvo{opacity:0;visibility:hidden}
   color:rgba(232,242,242,.58);background:transparent;transition:color .2s,background .2s;
 }
 .seletor-idioma button:hover,.seletor-idioma button:focus-visible{color:#fff;background:rgba(56,189,227,.08)}
-.seletor-idioma button.ativo{color:#fff;background:rgba(174,181,183,.2)}
+.seletor-idioma button.ativo{color:#fff;background:rgba(56,189,227,.16)}
 @media(max-width:520px){
   .seletor-idioma{top:14px;right:14px}
   .seletor-idioma button{min-width:34px;padding:0 6px}
@@ -376,16 +384,16 @@ canvas#mar{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block
   display:grid;place-items:center;
   width:42px;height:42px;
   font-size:20px;color:var(--texto);
-  background:rgba(4,16,26,.72);
-  border:1px solid rgba(56,189,227,.3);
+  background:var(--vidro-fundo);
+  border:1px solid var(--vidro-borda);
   padding:0;border-radius:50%;
   text-decoration:none;
   transform:translate(-50%,-50%) scale(.7);
   opacity:0;
   transition:opacity .3s, transform .3s, border-color .2s, color .2s, background .2s;
   transition-delay:var(--atraso,0s);
-  backdrop-filter:blur(4px);
-  box-shadow:0 0 0 0 rgba(56,189,227,0);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
+  box-shadow:var(--vidro-sombra);
 }
 #sonar .item svg{
   display:block;
@@ -399,8 +407,8 @@ canvas#mar{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block
   font-family:var(--f-mono);font-size:var(--fs-2xs);font-weight:600;
   letter-spacing:var(--track-tight);
   color:var(--aqua);
-  background:rgba(4,16,26,.72);
-  border:1px solid rgba(56,189,227,.2);
+  background:var(--vidro-fundo-denso);
+  border:1px solid var(--vidro-borda);
   border-radius:99px;
   padding:4px 7px;
   opacity:0;
@@ -408,7 +416,7 @@ canvas#mar{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block
   transition:opacity .2s;
 }
 #sonar.aberto .item{opacity:1;transform:translate(-50%,-50%) scale(1)}
-#sonar .item:hover{border-color:var(--gold);color:var(--gold-claro)}
+#sonar .item:hover{border-color:var(--vidro-borda-ativa);color:var(--gold-claro);box-shadow:var(--vidro-sombra-ativa)}
 #sonar .item:hover span,#sonar .item:focus-visible span,#sonar .item.ativa span{opacity:1}
 #sonar .item.ativa{
   background:var(--gold);border-color:var(--gold);
@@ -607,12 +615,12 @@ h1 em{font-style:normal;color:var(--gold-claro)}
   position:relative;
   display:grid;place-items:center;
   width:clamp(54px,6vw,72px);height:clamp(54px,6vw,72px);
-  border:1px solid rgba(56,189,227,.28);
+  border:1px solid var(--vidro-borda);
   border-radius:50%;
   color:var(--aqua);
-  background:radial-gradient(circle at 35% 28%,rgba(56,189,227,.16),rgba(4,16,26,.38));
-  box-shadow:inset 0 0 18px rgba(56,189,227,.08),0 12px 32px rgba(1,6,14,.2);
-  backdrop-filter:blur(5px);
+  background:var(--vidro-fundo);
+  box-shadow:var(--vidro-sombra);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
   outline:none;
   transition:border-color .25s,color .25s,background .25s,box-shadow .25s;
   will-change:transform;
@@ -623,6 +631,13 @@ h1 em{font-style:normal;color:var(--gold-claro)}
   animation-delay:-1.7s;animation-duration:5.6s;
 }
 .competencia-icone:nth-child(3){animation-delay:-3.1s;animation-duration:5.1s}
+/* No celular os círculos das pontas ficam perto da borda: centrado neles, o
+   rótulo mais longo ("Computación de alto rendimiento") sai da tela. Ali ele
+   cresce para dentro — para a direita no primeiro, para a esquerda no último. */
+@media(max-width:760px){
+  .competencia-icone:first-child{--rotulo-x:-20%}
+  .competencia-icone:last-child{--rotulo-x:-80%}
+}
 .competencia-icone svg{
   width:42%;height:42%;
   filter:drop-shadow(0 2px 7px currentColor);
@@ -632,18 +647,15 @@ h1 em{font-style:normal;color:var(--gold-claro)}
   content:attr(data-label);
   position:absolute;left:50%;top:calc(100% + 13px);z-index:2;
   transform:translate(var(--rotulo-x,-50%),-5px) scale(.94);
-  width:max-content;max-width:min(220px,70vw);
+  width:max-content;max-width:min(340px,calc(100vw - 32px));
   padding:10px 14px;border-radius:14px;
   font-family:var(--f-mono);font-size:clamp(12px,1.1vw,15px);font-weight:600;
   letter-spacing:var(--track-label);line-height:1.35;
-  color:var(--texto);white-space:nowrap;
-  border:1px solid rgba(56,189,227,.28);
-  background:
-    radial-gradient(circle at 35% 28%,rgba(56,189,227,.16),rgba(4,16,26,.82));
-  box-shadow:
-    inset 0 0 18px rgba(56,189,227,.08),
-    0 12px 32px rgba(1,6,14,.38);
-  backdrop-filter:blur(7px);
+  color:var(--texto);text-align:center;white-space:normal;text-wrap:balance;
+  border:1px solid var(--vidro-borda);
+  background:var(--vidro-fundo-denso);
+  box-shadow:var(--vidro-sombra);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
   opacity:0;visibility:hidden;pointer-events:none;
   transition:opacity .22s ease,transform .22s ease,visibility 0s linear .22s;
 }
@@ -652,6 +664,9 @@ h1 em{font-style:normal;color:var(--gold-claro)}
   position:absolute;inset:0;border-radius:50%;
   display:grid;place-items:center;
   color:inherit;outline:none;cursor:pointer;
+  /* Também veste o <button> do círculo de computação gráfica (abre o
+     minigame): zera o que o navegador põe por padrão num botão. */
+  padding:0;border:0;background:none;font:inherit;
 }
 .competencia-link svg{
   width:42%;height:42%;
@@ -675,10 +690,7 @@ h1 em{font-style:normal;color:var(--gold-claro)}
 }
 .competencia-icone:hover,
 .competencia-icone:focus-visible{
-  box-shadow:
-    inset 0 0 18px rgba(56,189,227,.08),
-    0 0 30px rgba(56,189,227,.28),
-    0 12px 32px rgba(1,6,14,.28);
+  box-shadow:var(--vidro-sombra-ativa);
 }
 .competencia-icone:hover svg,
 .competencia-icone:focus-visible svg{
@@ -737,15 +749,11 @@ h1 em{font-style:normal;color:var(--gold-claro)}
   width:clamp(68px,9vw,104px);height:clamp(68px,9vw,104px);
   padding:0;border-radius:50%;outline:none;
   color:var(--cor-no);
+  /* O vidro do hero (ver --vidro-*), com a cor da habilidade no lugar do aqua. */
   border:1px solid var(--borda-no);
-  background:
-    radial-gradient(circle at 34% 26%,var(--brilho-no),transparent 58%),
-    linear-gradient(145deg,rgba(225,245,246,.14),var(--brilho-no));
-  box-shadow:
-    inset 0 1px 0 rgba(238,255,255,.2),
-    inset 0 0 18px var(--brilho-no),
-    0 12px 32px rgba(1,6,14,.16);
-  backdrop-filter:blur(9px) saturate(1.05);
+  background:radial-gradient(circle at 35% 28%,var(--brilho-no),rgba(4,16,26,.38));
+  box-shadow:inset 0 0 18px var(--brilho-no),0 12px 32px rgba(1,6,14,.2);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
   cursor:grab;touch-action:none;user-select:none;
   transition:border-color .25s,box-shadow .25s,background .25s;
 }
@@ -761,23 +769,21 @@ h1 em{font-style:normal;color:var(--gold-claro)}
   content:attr(data-label);
   position:absolute;left:50%;top:calc(100% + 12px);z-index:3;
   transform:translate(-50%,-5px) scale(.94);
-  width:max-content;max-width:min(230px,72vw);
+  width:max-content;max-width:min(340px,calc(100vw - 32px));
   padding:10px 14px;border-radius:14px;
   font-family:var(--f-mono);font-size:clamp(11px,1.1vw,14px);font-weight:600;
   letter-spacing:var(--track-label);line-height:1.35;text-align:center;
-  color:var(--cor-no);white-space:nowrap;
+  color:var(--cor-no);white-space:normal;text-wrap:balance;
   border:1px solid var(--borda-no);
-  background:
-    radial-gradient(circle at 34% 26%,var(--brilho-no),transparent 68%),
-    rgba(4,16,26,.64);
-  box-shadow:inset 0 0 12px var(--brilho-no),0 8px 20px rgba(1,6,14,.22);
-  backdrop-filter:blur(9px) saturate(.72);
+  background:radial-gradient(circle at 35% 28%,var(--brilho-no),rgba(4,16,26,.82));
+  box-shadow:inset 0 0 18px var(--brilho-no),0 12px 32px rgba(1,6,14,.2);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
   opacity:0;visibility:hidden;pointer-events:none;
   transition:opacity .22s ease,transform .22s ease,visibility 0s linear .22s;
 }
 .grafo-habilidades li:hover,
 .grafo-habilidades li:focus-visible{
-  box-shadow:inset 0 0 18px var(--brilho-no),0 0 18px var(--brilho-no),0 8px 20px rgba(1,6,14,.16);
+  box-shadow:inset 0 0 18px var(--brilho-no),0 0 30px var(--borda-no),0 12px 32px rgba(1,6,14,.28);
 }
 .grafo-habilidades li:hover>svg,
 .grafo-habilidades li:focus-visible>svg{
@@ -792,10 +798,6 @@ h1 em{font-style:normal;color:var(--gold-claro)}
 }
 .grafo-habilidades .habilidade-nucleo{
   width:clamp(78px,10vw,116px);height:clamp(78px,10vw,116px);
-  box-shadow:
-    inset 0 1px 0 rgba(238,255,255,.2),
-    inset 0 0 18px var(--brilho-no),
-    0 12px 32px rgba(1,6,14,.16);
 }
 /* Um `backdrop-filter` num elemento que se move obriga o navegador a refazer
    o desfoque do que está atrás dele a cada quadro. Nos ícones do hero (que
@@ -943,14 +945,14 @@ p strong{color:var(--texto);font-weight:600}
 .comentarios-feed{position:relative;width:100%;min-width:0}
 .comentarios-carrossel-controles{
   position:relative;display:flex;justify-content:center;gap:1px;width:max-content;margin:20px auto 0;padding:4px;
-  border:1px solid rgba(174,181,183,.22);border-radius:99px;
-  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.012)),rgba(2,10,18,.7);
-  box-shadow:inset 0 1px rgba(255,255,255,.07),0 12px 30px rgba(1,6,14,.28);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border:1px solid var(--vidro-borda);border-radius:99px;
+  background:var(--vidro-fundo);
+  box-shadow:var(--vidro-sombra);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
 }
 .comentarios-carrossel-controles::after{
   content:'';position:absolute;left:50%;top:11px;bottom:11px;width:1px;
-  background:rgba(174,181,183,.18);pointer-events:none;
+  background:var(--vidro-borda);pointer-events:none;
 }
 .comentarios-carrossel-controles button{
   display:grid;place-items:center;width:64px;height:40px;padding:0;border:0;border-radius:99px;
@@ -1110,23 +1112,21 @@ p strong{color:var(--texto);font-weight:600}
      página atrás começa a rolar junto — o `overflow:hidden` que o React põe no
      body não segura isso no iOS. */
   overscroll-behavior:contain;
-  padding:clamp(24px,4vw,42px);border:1px solid rgba(56,189,227,.32);border-radius:26px;
-  background:
-    radial-gradient(circle at 15% 0%,rgba(225,245,252,.17),transparent 42%),
-    rgba(4,16,26,.64);
-  box-shadow:inset 0 1px 0 rgba(238,255,255,.14),0 28px 80px rgba(1,6,14,.48);
-  -webkit-backdrop-filter:blur(26px) saturate(1.04);backdrop-filter:blur(26px) saturate(1.04);
+  padding:clamp(24px,4vw,42px);border:1px solid var(--vidro-borda);border-radius:26px;
+  background:var(--vidro-fundo-denso);
+  box-shadow:var(--vidro-sombra);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
 }
 .comentarios-modal h2,
 .contato-modal h2{margin:0 42px 10px 0}
 .comentarios-modal-fechar,
 .contato-modal-fechar{
   position:absolute;top:18px;right:18px;display:grid;place-items:center;
-  width:38px;height:38px;padding:0;border:1px solid var(--controle-borda);border-radius:50%;
+  width:38px;height:38px;padding:0;border:1px solid var(--vidro-borda);border-radius:50%;
   color:var(--gold-claro);
-  background:var(--controle-fundo);
-  box-shadow:var(--controle-sombra);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  background:var(--vidro-fundo);
+  box-shadow:var(--vidro-sombra);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
   transition:var(--controle-transicao);
 }
 .comentarios-modal-fechar svg,
@@ -1136,8 +1136,8 @@ p strong{color:var(--texto);font-weight:600}
 .contato-modal-fechar:hover,
 .contato-modal-fechar:focus-visible{
   transform:scale(1.08);
-  border-color:var(--gold-claro);color:var(--controle-texto-ativo);
-  box-shadow:var(--controle-sombra-ativa);
+  border-color:var(--vidro-borda-ativa);color:var(--controle-texto-ativo);
+  box-shadow:var(--vidro-sombra-ativa);
 }
 @keyframes comentarios-modal-entrada{from{opacity:0}to{opacity:1}}
 @media(max-width:900px){
@@ -1195,13 +1195,13 @@ body.cursor-personalizado .mapa-projetos-canvas{cursor:none}
   position:fixed;top:82px;left:clamp(20px,4vw,48px);z-index:4;
   font-family:var(--f-mono);font-size:var(--fs-xs);font-weight:700;letter-spacing:var(--track-label);
   color:var(--aqua);text-decoration:none;
-  border:1px solid rgba(56,189,227,.38);
-  background:rgba(4,16,26,.68);
+  border:1px solid var(--vidro-borda);
+  background:var(--vidro-fundo);box-shadow:var(--vidro-sombra);
   border-radius:99px;
   padding:10px 13px;
-  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
 }
-.voltar-oceano:hover{color:var(--gold-claro);border-color:rgba(174,181,183,.55)}
+.voltar-oceano:hover{color:var(--gold-claro);border-color:var(--vidro-borda-ativa);box-shadow:var(--vidro-sombra-ativa)}
 
 /* ===== 404 ===== */
 .pagina-404{
@@ -1230,13 +1230,13 @@ body.cursor-personalizado .mapa-projetos-canvas{cursor:none}
   font-family:var(--f-mono);font-size:var(--fs-xs);font-weight:700;
   letter-spacing:var(--track-label);
   color:var(--aqua);text-decoration:none;
-  border:1px solid rgba(56,189,227,.38);
-  background:rgba(4,16,26,.68);
+  border:1px solid var(--vidro-borda);
+  background:var(--vidro-fundo);box-shadow:var(--vidro-sombra);
   border-radius:99px;padding:12px 18px;
-  backdrop-filter:blur(6px);
-  transition:color .25s,border-color .25s;
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
+  transition:color .25s,border-color .25s,box-shadow .25s;
 }
-.pagina-404-voltar:hover{color:var(--gold-claro);border-color:rgba(174,181,183,.55)}
+.pagina-404-voltar:hover{color:var(--gold-claro);border-color:var(--vidro-borda-ativa);box-shadow:var(--vidro-sombra-ativa)}
 
 /* ===== CADERNO DE BORDO (/sobre) ===== */
 .caderno{
@@ -1513,17 +1513,17 @@ body.cursor-personalizado .mapa-projetos-canvas{cursor:none}
 .perfil-botao{
   display:grid;place-items:center;flex:none;
   width:38px;height:38px;border-radius:50%;
-  border:1px solid var(--controle-borda);
-  color:#dce1e2;background:var(--controle-fundo);
-  box-shadow:var(--controle-sombra);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border:1px solid var(--vidro-borda);
+  color:#dce1e2;background:var(--vidro-fundo);
+  box-shadow:var(--vidro-sombra);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
   font-size:13px;
   transition:var(--controle-transicao);
 }
 .perfil-botao:hover,.perfil-botao:focus-visible{
   transform:scale(1.08);
-  border-color:#eef2f3;color:var(--controle-texto-ativo);
-  box-shadow:var(--controle-sombra-ativa);
+  border-color:var(--vidro-borda-ativa);color:var(--controle-texto-ativo);
+  box-shadow:var(--vidro-sombra-ativa);
 }
 
 /* Régua. Os traços são dois gradientes repetidos, e não ~80 elementos: um
@@ -1537,7 +1537,7 @@ body.cursor-personalizado .mapa-projetos-canvas{cursor:none}
   background:
     linear-gradient(90deg,rgba(205,213,215,.62) 0 1px,transparent 1px),
     linear-gradient(90deg,rgba(205,213,215,.26) 0 1px,transparent 1px),
-    var(--controle-fundo);
+    var(--vidro-fundo);
   background-size:var(--passo-ano) 100%,var(--passo-mes) 46%,auto;
   background-position:0 0,0 100%,0 0;
   background-repeat:repeat-x,repeat-x,no-repeat;
@@ -1546,15 +1546,15 @@ body.cursor-personalizado .mapa-projetos-canvas{cursor:none}
      largura menor que a coluna do gráfico — 2px de deriva acumulada até a
      ponta direita. Sem borda, caixa de borda e de preenchimento coincidem e a
      virada de ano cai exatamente na linha de ano. */
-  box-shadow:inset 0 0 0 1px var(--controle-borda),var(--controle-sombra);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  box-shadow:inset 0 0 0 1px var(--vidro-borda),var(--vidro-sombra);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
   /* O recorte segura os traços dentro do raio e impede o cursor de escapar
      pelas pontas enquanto é arrastado. */
   overflow:hidden;
   /* Sem isto o navegador trata o arrasto no celular como rolagem da página. */
   touch-action:none;
 }
-.perfil-regua:focus-visible{box-shadow:inset 0 0 0 1px #eef2f3,var(--controle-sombra-ativa)}
+.perfil-regua:focus-visible{box-shadow:inset 0 0 0 1px var(--vidro-borda-ativa),var(--vidro-sombra-ativa)}
 /* 3px de caixa: é esta largura que o Draggable desconta do contêiner para
    achar o curso, então engordá-la viraria um pedaço da régua que o cursor
    nunca alcança. A área de pega vem do `::after`, que estende o alvo de
@@ -1675,18 +1675,18 @@ body.cursor-personalizado .mapa-projetos-canvas{cursor:none}
 .carrossel-controles>button{
   display:grid;place-items:center;
   width:38px;height:38px;border-radius:50%;
-  border:1px solid rgba(205,213,215,.24);
-  color:#dce1e2;background:rgba(7,8,9,.72);
-  box-shadow:var(--controle-sombra);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border:1px solid var(--vidro-borda);
+  color:#dce1e2;background:var(--vidro-fundo);
+  box-shadow:var(--vidro-sombra);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
   font-size:13px;
   transition:var(--controle-transicao);
 }
 .carrossel-controles>button:hover,
 .carrossel-controles>button:focus-visible{
   transform:scale(1.08);
-  border-color:#eef2f3;color:#fff;
-  box-shadow:var(--controle-sombra-ativa);
+  border-color:var(--vidro-borda-ativa);color:#fff;
+  box-shadow:var(--vidro-sombra-ativa);
 }
 .carrossel-pontos{display:flex;align-items:center;gap:8px}
 .carrossel-pontos button{
@@ -1839,16 +1839,16 @@ footer{
 .status-badges .botao-valores svg{width:16px;height:16px}
 .selo-disponibilidade-compacto{
   display:grid;place-items:center;flex:none;
-  border:1px solid var(--controle-borda);
-  background:var(--controle-fundo);
-  box-shadow:var(--controle-sombra);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border:1px solid var(--vidro-borda);
+  background:var(--vidro-fundo);
+  box-shadow:var(--vidro-sombra);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
   text-decoration:none;transition:var(--controle-transicao);
 }
 .selo-disponibilidade-compacto:hover,
 .selo-disponibilidade-compacto:focus-visible{
   border-color:rgba(90,232,184,.55);
-  box-shadow:var(--controle-sombra-ativa);
+  box-shadow:var(--vidro-sombra-ativa);
 }
 @media(max-width:760px){
   .selo-disponibilidade-compacto{-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -1862,12 +1862,12 @@ footer{
 .botao-valores{
   display:grid;place-items:center;flex:none;
   width:52px;height:52px;
-  border:1px solid var(--controle-borda);border-radius:18px;
-  background:var(--controle-fundo);
-  box-shadow:var(--controle-sombra);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
-  /* O cifrão é o único ponto quente do par: o selo ao lado é aço e o farol é
-     verde, então o dourado é o que separa a ação do status. */
+  border:1px solid var(--vidro-borda);border-radius:18px;
+  background:var(--vidro-fundo);
+  box-shadow:var(--vidro-sombra);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
+  /* O cifrão é o único ponto quente do par: o selo ao lado é vidro aqua e o
+     farol é verde, então o dourado é o que separa a ação do status. */
   color:var(--dourado);text-decoration:none;
   transition:var(--controle-transicao);
 }
@@ -1882,7 +1882,7 @@ footer{
   /* Clareia dentro do próprio dourado. O --controle-texto-ativo dos outros
      controles é quase branco e apagaria justamente a cor que se quer aqui. */
   border-color:var(--dourado);color:var(--dourado-claro);
-  box-shadow:var(--controle-sombra-ativa);
+  box-shadow:var(--vidro-sombra-ativa);
 }
 /* Mesmo motivo dos ícones do hero e do selo: desfoque de fundo sai no celular. */
 @media(max-width:760px){
@@ -2003,12 +2003,12 @@ footer{
    rodapé de /precos — mesma ação visual, elementos diferentes. */
 .contato-chamada{
   display:flex;align-items:center;gap:11px;
-  padding:15px 26px;border:1px solid var(--controle-borda);border-radius:99px;
+  padding:15px 26px;border:1px solid var(--vidro-borda);border-radius:99px;
   font:600 var(--fs-sm) var(--f-mono);letter-spacing:var(--track-label);
   color:var(--gold-claro);text-decoration:none;
-  background:var(--controle-fundo);
-  box-shadow:var(--controle-sombra);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  background:var(--vidro-fundo);
+  box-shadow:var(--vidro-sombra);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
   transition:var(--controle-transicao);
 }
 .contato-chamada svg{width:15px;height:15px}
@@ -2017,16 +2017,12 @@ footer{
 .contato-chamada:hover:not(:disabled),
 .contato-chamada:focus-visible:not(:disabled){
   transform:translateY(-2px);
-  border-color:var(--gold-claro);color:var(--controle-texto-ativo);
-  box-shadow:var(--controle-sombra-ativa);
+  border-color:var(--vidro-borda-ativa);color:var(--controle-texto-ativo);
+  box-shadow:var(--vidro-sombra-ativa);
 }
 .contato-chamada:disabled{opacity:.46;cursor:not-allowed}
 .contato-modal-apoio{margin:0 0 4px;font-size:14px;line-height:1.6;color:var(--texto-2)}
 .contato-modal-fundo{background:rgba(0,0,0,.68)}
-.contato-modal{
-  border-color:rgba(205,213,215,.24);
-  background:radial-gradient(circle at 15% 0%,rgba(255,255,255,.09),transparent 42%),rgba(10,11,12,.88);
-}
 .contato-form{display:grid;gap:14px;width:100%;margin-top:20px}
 .contato-form-linha{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .contato-campo{display:grid;gap:7px;min-width:0}
@@ -2235,10 +2231,10 @@ footer{
     radial-gradient(circle at 82% 78%,rgba(133,142,145,.1),transparent 36%);
 }
 .glass-card{
-  border:1px solid rgba(56,189,227,.24);border-radius:24px;
-  background:linear-gradient(145deg,rgba(238,251,255,.1),rgba(4,16,26,.52));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 24px 64px rgba(1,6,14,.32);
-  -webkit-backdrop-filter:blur(18px) saturate(1.08);backdrop-filter:blur(18px) saturate(1.08);
+  border:1px solid var(--vidro-borda);border-radius:24px;
+  background:var(--vidro-fundo-denso);
+  box-shadow:var(--vidro-sombra);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
 }
 /* O seletor `section` global (as paradas da descida da home) também alcança
    estes cartões: sem este reset eles herdam min-height de uma tela inteira e
@@ -2419,15 +2415,15 @@ footer{
 .admin-alerta-fechar{
   flex-shrink:0;display:grid;place-items:center;
   width:30px;height:30px;margin-left:0!important;padding:0!important;
-  border-color:var(--controle-borda);color:var(--gold-claro);
-  background:var(--controle-fundo);
+  border-color:var(--vidro-borda);color:var(--gold-claro);
+  background:var(--vidro-fundo);
   transition:var(--controle-transicao);
 }
 .admin-alerta-fechar:hover,
 .admin-alerta-fechar:focus-visible{
   transform:scale(1.08);
-  border-color:var(--gold-claro);color:var(--controle-texto-ativo);
-  box-shadow:var(--controle-sombra-ativa);
+  border-color:var(--vidro-borda-ativa);color:var(--controle-texto-ativo);
+  box-shadow:var(--vidro-sombra-ativa);
 }
 .admin-alerta-fechar svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 @keyframes admin-alerta-entrada{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -2481,7 +2477,7 @@ footer{
 .admin-projeto-imagem-acoes{display:grid;gap:8px}
 .admin-projeto-upload{
   position:relative;display:inline-flex;align-items:center;justify-content:center;
-  padding:10px 16px;border:1px solid var(--controle-borda);border-radius:99px;cursor:pointer;
+  padding:10px 16px;border:1px solid var(--vidro-borda);border-radius:99px;cursor:pointer;
   font:600 13px var(--f-mono);letter-spacing:var(--track-tight);color:var(--texto);
   transition:var(--controle-transicao);
 }
@@ -2525,21 +2521,8 @@ footer{
    Modo opcional sobre a mesma cena: `body.modo-jogo` (posto por GameMode)
    recolhe a página do portfólio e trava a rolagem — a profundidade passa a
    vir do relógio da partida. O HUD de profundidade (#hud) continua à vista:
-   é ele que mostra a descida. */
-.botao-jogar{
-  display:inline-flex;align-items:center;gap:10px;
-  margin-top:clamp(28px,5vh,48px);padding:11px 22px 11px 18px;
-  border:1px solid var(--controle-borda);border-radius:99px;
-  font:600 var(--fs-xs) var(--f-mono);letter-spacing:var(--track-label);
-  color:var(--gold-claro);background:var(--controle-fundo);box-shadow:var(--controle-sombra);
-  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
-  transition:var(--controle-transicao);
-}
-.botao-jogar svg{width:20px;height:20px;color:var(--aqua);transform:rotate(-45deg)}
-.botao-jogar:hover,.botao-jogar:focus-visible{
-  transform:translateY(-2px);color:var(--controle-texto-ativo);
-  border-color:rgba(174,181,183,.7);box-shadow:var(--controle-sombra-ativa);outline:none;
-}
+   é ele que mostra a descida. A partida começa pelo círculo de computação
+   gráfica do hero (ver Hero.jsx). */
 
 html:has(body.modo-jogo),body.modo-jogo{overflow:hidden}
 body.modo-jogo main,
@@ -2568,12 +2551,14 @@ body.modo-jogo .status-badges{
 
 .jogo-hud{
   position:absolute;top:18px;left:50%;transform:translateX(-50%);
-  display:flex;gap:clamp(14px,3vw,34px);padding:10px clamp(16px,3vw,28px);
-  border:1px solid rgba(174,181,183,.22);border-radius:18px;
-  background:rgba(3,12,20,.62);box-shadow:0 14px 34px rgba(1,6,14,.3);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  display:flex;align-items:center;gap:clamp(14px,2.4vw,26px);
+  padding:10px 12px 10px clamp(16px,3vw,28px);
+  border:1px solid var(--vidro-borda);border-radius:18px;
+  background:var(--vidro-fundo-denso);box-shadow:var(--vidro-sombra);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
   font-family:var(--f-mono);text-align:center;white-space:nowrap;
 }
+.jogo-hud-numeros{display:flex;gap:clamp(14px,3vw,34px)}
 .jogo-hud-item{display:grid;gap:3px;min-width:58px}
 .jogo-hud-item span{font-size:var(--fs-2xs);font-weight:600;letter-spacing:var(--track-label);color:var(--texto-2)}
 .jogo-hud-item strong{font-size:20px;font-weight:600;color:var(--texto);font-variant-numeric:tabular-nums}
@@ -2582,14 +2567,29 @@ body.modo-jogo .status-badges{
 .jogo-hud-combo.ativo strong{color:var(--aqua);text-shadow:0 0 12px rgba(56,189,227,.6)}
 .jogo-hud-item.urgente strong{color:var(--coral)}
 
-.jogo-sair{
-  position:absolute;top:20px;right:clamp(18px,3vw,38px);
-  padding:9px 16px;border:1px solid var(--controle-borda);border-radius:99px;
-  font:600 var(--fs-2xs) var(--f-mono);letter-spacing:var(--track-label);
-  color:var(--gold-claro);background:var(--controle-fundo);box-shadow:var(--controle-sombra);
-  transition:var(--controle-transicao);
+/* Fechar: último item do próprio placar, separado dos números por um fio. Só
+   o X, sem moldura: o painel já é o vidro em volta dele. A área de toque
+   continua com 34px mesmo sem círculo desenhado. */
+.jogo-fechar{
+  position:relative;flex:none;display:grid;place-items:center;
+  width:34px;height:34px;padding:0;margin-left:2px;
+  border:0;border-radius:50%;background:none;
+  color:var(--gold-claro);
+  transition:color .2s;
 }
-.jogo-sair:hover,.jogo-sair:focus-visible{color:var(--controle-texto-ativo);box-shadow:var(--controle-sombra-ativa);outline:none}
+.jogo-fechar::before{
+  content:'';position:absolute;left:calc(-1 * clamp(8px,1.3vw,14px));top:-4px;bottom:-4px;width:1px;
+  background:var(--vidro-borda);pointer-events:none;
+}
+.jogo-fechar svg{
+  width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;
+  transition:transform .2s ease,filter .2s ease;
+}
+.jogo-fechar:hover,.jogo-fechar:focus-visible{color:var(--controle-texto-ativo);outline:none}
+.jogo-fechar:hover svg,.jogo-fechar:focus-visible svg{
+  transform:scale(1.25);
+  filter:drop-shadow(0 0 8px rgba(56,189,227,.55));
+}
 
 .jogo-dica{
   position:absolute;left:50%;top:calc(50% + clamp(70px,12vh,110px));transform:translateX(-50%);
@@ -2615,9 +2615,9 @@ body.modo-jogo .status-badges{
   display:block;min-height:0;max-width:none;
   width:min(480px,calc(100vw - 32px));max-height:calc(100svh - 32px);overflow-y:auto;
   padding:clamp(24px,4vw,36px);
-  border:1px solid rgba(174,181,183,.24);border-radius:24px;
-  background:rgba(3,12,20,.74);box-shadow:0 24px 60px rgba(1,6,14,.45);
-  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  border:1px solid var(--vidro-borda);border-radius:24px;
+  background:var(--vidro-fundo-denso);box-shadow:var(--vidro-sombra);
+  -webkit-backdrop-filter:var(--vidro-desfoque);backdrop-filter:var(--vidro-desfoque);
   text-align:center;
 }
 .jogo-resultado h2{
@@ -2638,31 +2638,33 @@ body.modo-jogo .status-badges{
   margin-top:10px;font:600 var(--fs-xs) var(--f-mono);letter-spacing:var(--track-label);color:var(--aqua);
 }
 .jogo-resultado-numeros{
-  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:22px 0;
+  display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:22px 0;
   padding:14px 0;border-block:1px solid var(--linha);
 }
-.jogo-resultado-numeros div{display:grid;gap:5px}
+.jogo-resultado-numeros div{display:grid;grid-template-rows:1fr auto;gap:5px}
+/* Um rótulo que quebra em duas linhas ("MAIOR COMBO") não desalinha os valores: todos ficam na base. */
+.jogo-resultado-numeros dt{align-self:end}
 .jogo-resultado-numeros dd{font:600 18px var(--f-mono);color:var(--texto);font-variant-numeric:tabular-nums}
-@media(max-width:420px){.jogo-resultado-numeros{grid-template-columns:repeat(2,1fr);row-gap:14px}}
+@media(max-width:420px){.jogo-resultado-numeros{grid-template-columns:repeat(3,1fr);row-gap:14px}}
 
 .jogo-resultado-form{display:grid;gap:8px;text-align:left}
 .jogo-resultado-form>div{display:flex;gap:8px}
 .jogo-resultado-form input{
-  flex:1;min-width:0;padding:11px 14px;border:1px solid var(--controle-borda);border-radius:12px;
-  font:500 var(--fs-sm) var(--f-mono);color:var(--texto);background:rgba(4,16,26,.6);
+  flex:1;min-width:0;padding:11px 14px;border:1px solid var(--vidro-borda);border-radius:12px;
+  font:500 var(--fs-sm) var(--f-mono);color:var(--texto);background:var(--vidro-fundo-denso);
 }
 .jogo-resultado-form input:focus-visible{outline:none;border-color:var(--aqua)}
 .jogo-resultado-form input[aria-invalid="true"]{border-color:var(--coral)}
 .jogo-resultado-form button,
 .jogo-resultado-acoes button{
-  padding:11px 16px;border:1px solid var(--controle-borda);border-radius:12px;
+  padding:11px 16px;border:1px solid var(--vidro-borda);border-radius:12px;
   font:600 var(--fs-2xs) var(--f-mono);letter-spacing:var(--track-label);white-space:nowrap;
-  color:var(--gold-claro);background:var(--controle-fundo);box-shadow:var(--controle-sombra);
+  color:var(--gold-claro);background:var(--vidro-fundo);box-shadow:var(--vidro-sombra);
   transition:var(--controle-transicao);
 }
 .jogo-resultado-form button:hover:not(:disabled),.jogo-resultado-form button:focus-visible,
 .jogo-resultado-acoes button:hover,.jogo-resultado-acoes button:focus-visible{
-  color:var(--controle-texto-ativo);box-shadow:var(--controle-sombra-ativa);outline:none;
+  color:var(--controle-texto-ativo);box-shadow:var(--vidro-sombra-ativa);outline:none;
 }
 .jogo-resultado-form button:disabled{opacity:.5}
 .jogo-resultado-erro{font:500 var(--fs-xs) var(--f-mono);color:var(--coral)}
@@ -2689,13 +2691,16 @@ body.modo-jogo .status-badges{
 .jogo-resultado-acoes{display:flex;justify-content:center;gap:10px;margin-top:24px;flex-wrap:wrap}
 
 @media(max-width:760px){
-  .jogo-hud{top:12px;gap:12px;padding:8px 14px}
+  .jogo-hud{top:12px;gap:12px;padding:8px 8px 8px 14px}
+  .jogo-hud-numeros{gap:12px}
   .jogo-hud-item{min-width:0}
   .jogo-hud-item strong{font-size:16px}
-  .jogo-sair{top:auto;bottom:52px;right:16px}
+  .jogo-fechar{width:30px;height:30px}
+  .jogo-fechar::before{left:-7px}
 }
 @media(max-width:420px){
-  .jogo-hud{left:12px;right:12px;transform:none;justify-content:space-between}
+  .jogo-hud{left:12px;right:12px;transform:none}
+  .jogo-hud-numeros{flex:1;justify-content:space-between}
 }
 @media(prefers-reduced-motion:reduce){
   .jogo-contagem{animation:none}

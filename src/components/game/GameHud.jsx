@@ -8,9 +8,10 @@ function formatarTempo(segundos) {
 }
 
 /**
- * Placar da partida. Os números mudam a ~10Hz, então ficam fora da árvore de
- * acessibilidade (como o HUD de profundidade): um leitor de tela anunciaria
- * cada décimo de segundo. O resultado final é anunciado pela tela de fim.
+ * Placar da partida, com o botão de fechar como último item do painel. Os
+ * números mudam a ~10Hz, então ficam fora da árvore de acessibilidade (como o
+ * HUD de profundidade): um leitor de tela anunciaria cada décimo de segundo.
+ * O resultado final é anunciado pela tela de fim.
  */
 function GameHud({ hud, onQuit, hint, mostrarDica }) {
   const { t, localeTag } = useI18n();
@@ -18,27 +19,31 @@ function GameHud({ hud, onQuit, hint, mostrarDica }) {
 
   return (
     <>
-      <div className="jogo-hud" aria-hidden="true">
-        <div className="jogo-hud-item jogo-hud-pontos">
-          <span>{t('game.score')}</span>
-          <strong>{hud.pontos.toLocaleString(localeTag)}</strong>
+      <div className="jogo-hud">
+        <div className="jogo-hud-numeros" aria-hidden="true">
+          <div className="jogo-hud-item jogo-hud-pontos">
+            <span>{t('game.score')}</span>
+            <strong>{hud.pontos.toLocaleString(localeTag)}</strong>
+          </div>
+          <div className={`jogo-hud-item jogo-hud-combo${hud.combo > 1 ? ' ativo' : ''}`}>
+            <span>{t('game.combo')}</span>
+            <strong>×{Math.min(Math.max(hud.combo, 1), COMBO_MAX)}</strong>
+          </div>
+          <div className={`jogo-hud-item${hud.restante <= 10 ? ' urgente' : ''}`}>
+            <span>{t('game.time')}</span>
+            <strong>{formatarTempo(hud.restante)}</strong>
+          </div>
+          <div className="jogo-hud-item">
+            <span>{t('game.accuracy')}</span>
+            <strong>{precisao}%</strong>
+          </div>
         </div>
-        <div className={`jogo-hud-item jogo-hud-combo${hud.combo > 1 ? ' ativo' : ''}`}>
-          <span>{t('game.combo')}</span>
-          <strong>×{Math.min(Math.max(hud.combo, 1), COMBO_MAX)}</strong>
-        </div>
-        <div className={`jogo-hud-item${hud.restante <= 10 ? ' urgente' : ''}`}>
-          <span>{t('game.time')}</span>
-          <strong>{formatarTempo(hud.restante)}</strong>
-        </div>
-        <div className="jogo-hud-item">
-          <span>{t('game.accuracy')}</span>
-          <strong>{precisao}%</strong>
-        </div>
+        <button className="jogo-fechar" type="button" onClick={onQuit} aria-label={t('game.quitAria')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m7 7 10 10M17 7 7 17" />
+          </svg>
+        </button>
       </div>
-      <button className="jogo-sair" type="button" onClick={onQuit} aria-label={t('game.quitAria')}>
-        {t('game.quit')}
-      </button>
       {mostrarDica && <p className="jogo-dica">{hint}</p>}
     </>
   );

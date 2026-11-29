@@ -147,6 +147,35 @@ test('score recusa sessão inválida, partida curta demais e dados implausíveis
   });
 });
 
+test('score soma esbarrões na pontuação, sem exigir disparos para eles', async () => {
+  await comAmbiente(criado, async (inseridas) => {
+    const hits = [1, 40];
+    const bumps = [2, 3, 50];
+    const res = await chamar(score, {
+      token: 'recaptcha', sessionToken: tokenAntigo(), name: 'Ana', hits, bumps, shots: 2,
+    });
+    assert.equal(res.statusCode, 201);
+    assert.equal(inseridas[0].score, pontuar(hits, bumps).pontos);
+    assert.equal(inseridas[0].bumps, 3);
+    assert.equal(inseridas[0].hits, 2);
+  });
+});
+
+test('score recusa esbarrões implausíveis e aceita cliente sem o campo', async () => {
+  await comAmbiente(criado, async (inseridas) => {
+    const base = { token: 'recaptcha', name: 'Ana', hits: [1], shots: 1 };
+    const foraDeOrdem = { ...base, sessionToken: tokenAntigo(), bumps: [2, 1.5] };
+    assert.equal((await chamar(score, foraDeOrdem)).statusCode, 400);
+    const foraDaPartida = { ...base, sessionToken: tokenAntigo(), bumps: [DURACAO_S + 5] };
+    assert.equal((await chamar(score, foraDaPartida)).statusCode, 400);
+    assert.equal(inseridas.length, 0);
+
+    const semCampo = await chamar(score, { ...base, sessionToken: tokenAntigo() });
+    assert.equal(semCampo.statusCode, 201);
+    assert.equal(inseridas[0].bumps, 0);
+  });
+});
+
 test('score devolve 409 quando a partida já foi enviada', async () => {
   const duplicada = () => new Response(
     JSON.stringify({ code: '23505', message: 'duplicate key value' }),

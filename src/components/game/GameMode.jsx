@@ -4,8 +4,10 @@ import {
   ACERTOS_MAX,
   COMBO_JANELA_S,
   DURACAO_S,
+  INTERVALO_MINIMO_ESBARRAO_S,
   INTERVALO_MINIMO_S,
   multiplicador,
+  pontosEsbarraoNoTempo,
   pontosNoTempo,
   pontuar,
 } from '../../../shared/gameScoring.js';
@@ -17,6 +19,14 @@ import GameResult from './GameResult';
 
 const PASSO_CONTAGEM_MS = 800;
 const HUD_INICIAL = { pontos: 0, combo: 0, restante: DURACAO_S, acertos: 0, disparos: 0 };
+
+/* Um torpedo que acerta ou um esbarrão que conta: cada tipo tem a própria
+   lista (o servidor confere uma de cada vez), mas os dois encadeiam o mesmo
+   combo, que só olha para o evento anterior, seja qual for. */
+const EVENTOS = {
+  acerto: { evento: 'ocean-creature-hit', valor: pontosNoTempo, intervalo: INTERVALO_MINIMO_S },
+  esbarrao: { evento: 'ocean-creature-bump', valor: pontosEsbarraoNoTempo, intervalo: INTERVALO_MINIMO_ESBARRAO_S },
+};
 
 function anunciarProfundidade(ativo, progresso = 0) {
   window.dispatchEvent(new CustomEvent('ocean-game-depth', { detail: { ativo, progresso } }));
@@ -89,7 +99,8 @@ export default function GameMode({ onExit }) {
   useEffect(() => {
     if (fase !== 'jogando') return undefined;
 
-    const acertos = [];
+    const listas = { acerto: [], esbarrao: [] };
+    let ultimoEvento = -Infinity;
     let disparos = 0;
     let pontos = 0;
     let combo = 0;
@@ -99,21 +110,26 @@ export default function GameMode({ onExit }) {
     let rafId = null;
     let encerrada = false;
 
-    function aoAcertar() {
-      if (tempo > DURACAO_S || acertos.length >= ACERTOS_MAX) return;
+    function registrar(tipo) {
+      const lista = listas[tipo];
+      if (tempo > DURACAO_S || lista.length >= ACERTOS_MAX) return;
       /* Arredondado a milissegundos antes de qualquer conta: é este valor que
          vai ao servidor, e as comparações daqui precisam bater com as dele. */
       const instante = Number(tempo.toFixed(3));
-      const anterior = acertos.at(-1) ?? -Infinity;
       /* Dois torpedos podem acertar no mesmo quadro. O servidor recusa a
-         partida inteira com acertos a menos de INTERVALO_MINIMO_S, então o
+         partida inteira com torpedos a menos de INTERVALO_MINIMO_S, então o
          segundo fica só na explosão, sem pontuar. A folga de 5ms absorve o
-         erro de ponto flutuante da subtração. */
-      if (instante - anterior < INTERVALO_MINIMO_S + 0.005) return;
-      combo = instante - anterior <= COMBO_JANELA_S ? combo + 1 : 1;
-      pontos += pontosNoTempo(instante) * multiplicador(combo);
-      acertos.push(instante);
+         erro de ponto flutuante da subtração. Esbarrões não têm intervalo:
+         todos contam, até vários no mesmo quadro. */
+      const { intervalo } = EVENTOS[tipo];
+      if (intervalo > 0 && instante - (lista.at(-1) ?? -Infinity) < intervalo + 0.005) return;
+      combo = instante - ultimoEvento <= COMBO_JANELA_S ? combo + 1 : 1;
+      pontos += EVENTOS[tipo].valor(instante) * multiplicador(combo);
+      ultimoEvento = instante;
+      lista.push(instante);
     }
+    const aoAcertar = () => registrar('acerto');
+    const aoEsbarrar = () => registrar('esbarrao');
 
     function aoDisparar() {
       disparos += 1;
@@ -122,13 +138,17 @@ export default function GameMode({ onExit }) {
     function encerrar() {
       encerrada = true;
       cancelarTorpedos();
-      const final = pontuar(acertos);
+      const { acerto: acertos, esbarrao: esbarroes } = listas;
+      /* A pontuação final sai da mesma conta que o servidor refaz: o placar
+         ao vivo é só uma prévia. */
+      const final = pontuar(acertos, esbarroes);
       const recordeAnterior = lerRecorde();
       const novoRecorde = registrarRecorde(final.pontos);
       setResultado({
         pontos: final.pontos,
         maiorCombo: final.maiorCombo,
         acertos: [...acertos],
+        esbarroes: [...esbarroes],
         disparos: Math.max(disparos, acertos.length),
         recorde: Math.max(recordeAnterior, final.pontos),
         novoRecorde,
@@ -148,26 +168,28 @@ export default function GameMode({ onExit }) {
 
       if (agora - ultimoHud >= 100) {
         ultimoHud = agora;
-        const comboVivo = tempo - (acertos.at(-1) ?? -Infinity) <= COMBO_JANELA_S ? combo : 0;
+        const comboVivo = tempo - ultimoEvento <= COMBO_JANELA_S ? combo : 0;
         setHud({
           pontos,
           combo: comboVivo,
           restante: Math.ceil(DURACAO_S - tempo),
-          acertos: acertos.length,
+          acertos: listas.acerto.length,
           disparos,
         });
       }
       if (tempo >= DURACAO_S) encerrar();
     }
 
-    window.addEventListener('ocean-creature-hit', aoAcertar);
+    window.addEventListener(EVENTOS.acerto.evento, aoAcertar);
+    window.addEventListener(EVENTOS.esbarrao.evento, aoEsbarrar);
     window.addEventListener('ocean-torpedo-fired', aoDisparar);
     rafId = requestAnimationFrame(quadro);
 
     return () => {
       encerrada = true;
       if (rafId !== null) cancelAnimationFrame(rafId);
-      window.removeEventListener('ocean-creature-hit', aoAcertar);
+      window.removeEventListener(EVENTOS.acerto.evento, aoAcertar);
+      window.removeEventListener(EVENTOS.esbarrao.evento, aoEsbarrar);
       window.removeEventListener('ocean-torpedo-fired', aoDisparar);
     };
   }, [fase, partida]);

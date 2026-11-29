@@ -404,17 +404,26 @@ export function createOceanScene(canvas, { reducedMotion = false } = {}) {
     ctxFonte.fillStyle = brilho;
     ctxFonte.fillRect(0, 0, 160, 48);
     const texFonte = new THREE.CanvasTexture(cFonte);
+    /* Metade da altura visível por unidade de distância até a câmera. */
+    const tanMeioFov = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     for (let i = 0; i < 9; i++) {
-      const h = rnd(74, 112), w = rnd(6, 15);
+      const origemX = rnd(-62, 62);
+      const origemZ = rnd(-22, -7);
+      /* Cada raio nasce logo acima da borda de cima da tela, na profundidade
+         dele: a luz entra pela superfície, fora de quadro, em vez de surgir no
+         meio da água. Antes a origem era fixa em y≈13, que a esta distância da
+         câmera fica ~30% abaixo do topo. A folga de 2–3.5 unidades cobre a
+         paralaxe do mouse, que ergue a câmera em até 1.6. */
+      const bordaSuperior = tanMeioFov * (cam.position.z - origemZ);
+      const origemY = bordaSuperior + rnd(2, 3.5);
+      /* Mais longo na mesma medida em que subiu: a ponta de baixo continua
+         onde estava, e o raio ainda atravessa a tela no começo da descida. */
+      const h = rnd(74, 112) + (origemY - 13), w = rnd(6, 15);
       const geo = new THREE.PlaneGeometry(w, h);
       geo.translate(0, -h * 0.5, 0);
       const m = new THREE.Mesh(geo,
         new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: rnd(0.18, 0.34) }));
-      const origemX = rnd(-62, 62);
-      /* subidos junto com a nuvem/peixes de superfície — mesmo deslocamento
-         de +14, para os raios continuarem partindo de perto da "água". */
-      const origemY = rnd(10.2, 15.8);
-      m.position.set(origemX, origemY, rnd(-22, -7));
+      m.position.set(origemX, origemY, origemZ);
       m.rotation.z = rnd(-0.34, -0.1);
       const fonte = new THREE.Mesh(new THREE.PlaneGeometry(w * rnd(1.5, 2.4), rnd(2.6, 4.2)),
         new THREE.MeshBasicMaterial({ map: texFonte, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: rnd(0.12, 0.22) }));
@@ -902,6 +911,9 @@ export function createOceanScene(canvas, { reducedMotion = false } = {}) {
     /* criaturas — são sempre os mesmos 13 objetos e as mesmas 1.248
        partículas; somente seus destinos e cores mudam com a profundidade. */
     let cursorSobreAlgumPeixe = false;
+    /* Slots das criaturas em que o submarino acabou de entrar — o minigame
+       conta cada um como esbarrão. */
+    const esbarrados = [];
     criaturas.forEach((cr, ci) => {
       const o = cr.obj;
       if (cr.transicao) {
@@ -1009,6 +1021,14 @@ export function createOceanScene(canvas, { reducedMotion = false } = {}) {
         }
       }
       const entrouNoHover = cursorSobrePeixe && !cr.cursorSobre;
+      /* Mesma trava do torpedo, mas própria: atravessar um cardume não conta o
+         mesmo peixe várias vezes, e clicar num peixe que já se está tocando
+         ainda rende o torpedo. */
+      if (entrouNoHover && !cr.transicao && o.visible && o.material.opacity > 0.05
+          && t - (cr.ultimoEsbarrao ?? -Infinity) >= INTERVALO_ENTRE_ACERTOS_S) {
+        cr.ultimoEsbarrao = t;
+        esbarrados.push(ci);
+      }
       cr.cursorSobre = cursorSobrePeixe;
       if (cursorSobrePeixe) cursorSobreAlgumPeixe = true;
       cr.hoverPulso = entrouNoHover ? 1 : Math.max(0, cr.hoverPulso - dt * 2.4);
@@ -1248,6 +1268,7 @@ export function createOceanScene(canvas, { reducedMotion = false } = {}) {
     return {
       prof,
       fishHovered: cursorSobreAlgumPeixe,
+      esbarrados,
     };
   }
 

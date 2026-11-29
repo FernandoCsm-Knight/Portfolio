@@ -112,6 +112,11 @@ export function useOceanScene(onReady) {
       rafId = requestAnimationFrame(loop);
       if (document.hidden || !deveDesenhar(now)) return;
       const frame = api.update();
+      /* O submarino passou por um peixe e espalhou as partículas dele: o
+         minigame conta como esbarrão. Fora do jogo ninguém escuta. */
+      for (const indice of frame.esbarrados ?? []) {
+        window.dispatchEvent(new CustomEvent('ocean-creature-bump', { detail: { indice } }));
+      }
       const hoverPeixe = Boolean(frame.fishHovered);
       if (hoverPeixe !== ultimoHoverPeixe) {
         ultimoHoverPeixe = hoverPeixe;

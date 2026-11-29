@@ -68,7 +68,8 @@ export default function ScoresPanel() {
                 <span>{score.score.toLocaleString('pt-BR')} pts</span>
               </header>
               <p>
-                {score.hits} acertos em {score.shots} disparos ({precisao}%) · maior combo {score.max_combo}
+                {score.hits} acertos em {score.shots} disparos ({precisao}%)
+                {' · '}{score.bumps ?? 0} esbarrões · maior combo {score.max_combo}
               </p>
               <footer>
                 {filter !== 'rejected' && (

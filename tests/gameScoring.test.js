@@ -4,6 +4,8 @@ import {
   ACERTOS_MAX,
   COMBO_MAX,
   DURACAO_S,
+  INTERVALO_MINIMO_ESBARRAO_S,
+  pontosEsbarraoNoTempo,
   pontosNoTempo,
   pontuar,
   validarAcertos,
@@ -40,6 +42,30 @@ test('acertos próximos multiplicam até o teto', () => {
 test('intervalo maior que a janela zera o combo', () => {
   const { maiorCombo } = pontuar([0, 1, 2, 10, 11]);
   assert.equal(maiorCombo, 3);
+});
+
+test('esbarrão vale metade do torpedo', () => {
+  assert.equal(pontosEsbarraoNoTempo(0), 5);
+  assert.equal(pontosEsbarraoNoTempo(DURACAO_S), 25);
+  assert.deepEqual(pontuar([], [10]), { pontos: pontosEsbarraoNoTempo(10), maiorCombo: 1 });
+});
+
+test('torpedos e esbarrões encadeiam o mesmo combo', () => {
+  /* t=0 torpedo (×1), t=1 esbarrão (×2), t=2 torpedo (×3) */
+  const { pontos, maiorCombo } = pontuar([0, 2], [1]);
+  assert.equal(maiorCombo, 3);
+  assert.equal(pontos, pontosNoTempo(0) * 1 + pontosEsbarraoNoTempo(1) * 2 + pontosNoTempo(2) * 3);
+});
+
+test('empate de instante: torpedo conta antes do esbarrão', () => {
+  const { pontos } = pontuar([5], [5]);
+  assert.equal(pontos, pontosNoTempo(5) * 1 + pontosEsbarraoNoTempo(5) * 2);
+});
+
+test('esbarrões aceitam vários no mesmo instante, mas não fora de ordem', () => {
+  assert.equal(validarAcertos([3, 3, 3.01], INTERVALO_MINIMO_ESBARRAO_S), true);
+  assert.equal(validarAcertos([3, 2.9], INTERVALO_MINIMO_ESBARRAO_S), false);
+  assert.equal(validarAcertos([3, 3]), false);
 });
 
 test('valida acertos plausíveis', () => {

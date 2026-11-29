@@ -163,6 +163,14 @@ function Comments() {
     };
   }, [carouselItems.length]);
 
+  /* Trocar os cartões de exemplo pelas avaliações reais (ou uma lista por
+     outra) com a mesma contagem não recria o movimento acima, mas monta <li>
+     novos, sem posição. Um redesenho os coloca no anel. */
+  useLayoutEffect(() => {
+    paintCarousel();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [comments, loading]);
+
   function moveCarousel(direction) {
     if (motionRef.current?.navigate(direction)) scheduleFrame();
   }
@@ -232,7 +240,11 @@ function Comments() {
           {carouselItems.map((comment, index) => {
             return (
             <li
-              key={comment.id ?? comment.name}
+              /* Os cartões de exemplo não têm id: a posição na lista é a chave
+                 estável. Usar o nome (traduzido) fazia a troca de idioma
+                 recriar os <li>, e os novos nasciam sem o `transform` que
+                 paintCarousel() escreve — todos empilhados no centro. */
+              key={comment.id ?? `placeholder-${index}`}
               className={`${comment.placeholder ? 'comentario-placeholder ' : ''}${index === activeIndex ? 'comentario-ativo' : ''}`}
               aria-hidden={index !== activeIndex}
             >
