@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { cancelarTorpedos, lancarTorpedo } from '../services/torpedo';
 
 /**
  * Cursor submarino: a luz acompanha o mouse instantaneamente e o veículo
@@ -24,6 +25,9 @@ export function useCustomCursor({ clickEffectsEnabled = true } = {}) {
 
     function handleMobileBubbleClick(e) {
       if (!mobileMedia.matches || e.button !== 0 || e.defaultPrevented) return;
+      /* No modo de jogo o toque dispara torpedos (ver GameMode); bolhas no
+         mesmo ponto só atrapalhariam a mira. */
+      if (document.body.classList.contains('modo-jogo')) return;
       if (e.target instanceof Element
           && e.target.closest('a,button,input,textarea,select,[data-alvo]')) return;
 
@@ -73,7 +77,6 @@ export function useCustomCursor({ clickEffectsEnabled = true } = {}) {
       ativo: false,
       bloqueiaScroll: false,
     };
-    const torpedosAtivos = new Set();
     let nativeMode = false;
     let scrollRafId = null;
     let ultimoScroll = 0;
@@ -86,7 +89,8 @@ export function useCustomCursor({ clickEffectsEnabled = true } = {}) {
 
     function intensidadeRolagemBorda() {
       if (!cur.ativo || cur.bloqueiaScroll
-          || document.documentElement.classList.contains('pagina-carregando')) return 0;
+          || document.documentElement.classList.contains('pagina-carregando')
+          || document.body.classList.contains('modo-jogo')) return 0;
       const margem = Math.min(220, Math.max(130, window.innerHeight * 0.23));
       if (cur.ry < margem) return -Math.min(1, (margem - cur.ry) / margem);
       const inicioBase = window.innerHeight - margem;
@@ -133,30 +137,6 @@ export function useCustomCursor({ clickEffectsEnabled = true } = {}) {
         document.documentElement.classList.add('rolagem-cursor');
         scrollRafId = requestAnimationFrame(animarRolagemBorda);
       }
-    }
-
-    function removerTorpedo(torpedo) {
-      cancelAnimationFrame(torpedo.rafId);
-      torpedo.elemento.remove();
-      torpedosAtivos.delete(torpedo);
-    }
-
-    function animarTorpedo(torpedo, agora) {
-      const dt = Math.min((agora - torpedo.ultimoInstante) / 1000, 0.04);
-      torpedo.ultimoInstante = agora;
-      torpedo.x += torpedo.dx * torpedo.velocidade * dt;
-      torpedo.y += torpedo.dy * torpedo.velocidade * dt;
-      torpedo.elemento.style.transform = `translate(${torpedo.x}px,${torpedo.y}px) translate(-50%,-50%) rotate(${torpedo.angulo}rad)`;
-
-      const impacto = { clientX: torpedo.x, clientY: torpedo.y, hit: false };
-      window.dispatchEvent(new CustomEvent('ocean-torpedo-step', { detail: impacto }));
-      const atingiuBorda = torpedo.x <= 12 || torpedo.x >= window.innerWidth - 12
-        || torpedo.y <= 12 || torpedo.y >= window.innerHeight - 12;
-      if (impacto.hit || atingiuBorda) {
-        removerTorpedo(torpedo);
-        return;
-      }
-      torpedo.rafId = requestAnimationFrame((tempo) => animarTorpedo(torpedo, tempo));
     }
 
     let rafId = null;
@@ -213,26 +193,11 @@ export function useCustomCursor({ clickEffectsEnabled = true } = {}) {
       if (e.target instanceof Element
           && e.target.closest('a,button,input,textarea,select,[data-alvo]')) return;
 
-      const cos = Math.cos(cur.angle);
-      const sin = Math.sin(cur.angle);
-      const elemento = document.createElement('span');
-      elemento.className = 'cursor-torpedo';
-      elemento.setAttribute('aria-hidden', 'true');
-      document.body.appendChild(elemento);
-      const torpedo = {
-        elemento,
-        x: cur.rx + cos * 31,
-        y: cur.ry + sin * 31,
-        dx: cos,
-        dy: sin,
+      lancarTorpedo({
+        x: cur.rx + Math.cos(cur.angle) * 31,
+        y: cur.ry + Math.sin(cur.angle) * 31,
         angulo: cur.angle,
-        velocidade: 620,
-        ultimoInstante: performance.now(),
-        rafId: null,
-      };
-      elemento.style.transform = `translate(${torpedo.x}px,${torpedo.y}px) translate(-50%,-50%) rotate(${torpedo.angulo}rad)`;
-      torpedosAtivos.add(torpedo);
-      torpedo.rafId = requestAnimationFrame((tempo) => animarTorpedo(torpedo, tempo));
+      });
     }
 
     /* Usado pelo mapa de expedições (/projects): sua cena dispara este mesmo
@@ -266,8 +231,7 @@ export function useCustomCursor({ clickEffectsEnabled = true } = {}) {
       pararRolagemBorda();
       ring.classList.remove('alvo', 'peixe', 'movendo');
       label.classList.remove('visivel');
-      torpedosAtivos.forEach(removerTorpedo);
-      torpedosAtivos.clear();
+      cancelarTorpedos();
     }
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
@@ -290,8 +254,7 @@ export function useCustomCursor({ clickEffectsEnabled = true } = {}) {
       window.removeEventListener('ocean-fish-hover', handleCreatureHover);
       window.removeEventListener('ocean-native-cursor', handleNativeCursor);
       anunciarPosicaoSubmarino(false);
-      torpedosAtivos.forEach(removerTorpedo);
-      torpedosAtivos.clear();
+      cancelarTorpedos();
       bolhasClique.forEach(removerBolhaClique);
     };
   }, [clickEffectsEnabled]);

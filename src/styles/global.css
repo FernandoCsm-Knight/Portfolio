@@ -2520,3 +2520,184 @@ footer{
   color:var(--aqua);text-decoration:none;border-bottom:1px solid rgba(56,189,227,.35);padding-bottom:3px;
 }
 .precos-fannar:hover,.precos-fannar:focus-visible{color:var(--texto);border-color:var(--texto)}
+
+/* ===== MINIGAME DE TORPEDOS (home) =====
+   Modo opcional sobre a mesma cena: `body.modo-jogo` (posto por GameMode)
+   recolhe a página do portfólio e trava a rolagem — a profundidade passa a
+   vir do relógio da partida. O HUD de profundidade (#hud) continua à vista:
+   é ele que mostra a descida. */
+.botao-jogar{
+  display:inline-flex;align-items:center;gap:10px;
+  margin-top:clamp(28px,5vh,48px);padding:11px 22px 11px 18px;
+  border:1px solid var(--controle-borda);border-radius:99px;
+  font:600 var(--fs-xs) var(--f-mono);letter-spacing:var(--track-label);
+  color:var(--gold-claro);background:var(--controle-fundo);box-shadow:var(--controle-sombra);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  transition:var(--controle-transicao);
+}
+.botao-jogar svg{width:20px;height:20px;color:var(--aqua);transform:rotate(-45deg)}
+.botao-jogar:hover,.botao-jogar:focus-visible{
+  transform:translateY(-2px);color:var(--controle-texto-ativo);
+  border-color:rgba(174,181,183,.7);box-shadow:var(--controle-sombra-ativa);outline:none;
+}
+
+html:has(body.modo-jogo),body.modo-jogo{overflow:hidden}
+body.modo-jogo main,
+body.modo-jogo footer,
+body.modo-jogo #sonar,
+body.modo-jogo #btn-sonar,
+body.modo-jogo .seletor-idioma,
+body.modo-jogo .status-badges{
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .35s ease,visibility 0s linear .35s;
+}
+
+.jogo{position:fixed;inset:0;z-index:110;pointer-events:none}
+.jogo button,.jogo input,.jogo .jogo-resultado,.jogo .jogo-area-toque{pointer-events:auto}
+
+/* Toque: a tela inteira é o gatilho, abaixo do HUD e do botão de sair. */
+.jogo-area-toque{position:absolute;inset:0;touch-action:none}
+.jogo-lancador{
+  position:absolute;left:50%;bottom:44px;width:52px;height:52px;
+  display:grid;place-items:center;transform-origin:50% 50%;
+  color:var(--gold-claro);pointer-events:none;
+  filter:drop-shadow(0 0 10px rgba(56,189,227,.45));
+  transition:transform .12s ease-out;
+}
+.jogo-lancador svg{width:100%;height:100%;transform:rotate(-90deg)}
+
+.jogo-hud{
+  position:absolute;top:18px;left:50%;transform:translateX(-50%);
+  display:flex;gap:clamp(14px,3vw,34px);padding:10px clamp(16px,3vw,28px);
+  border:1px solid rgba(174,181,183,.22);border-radius:18px;
+  background:rgba(3,12,20,.62);box-shadow:0 14px 34px rgba(1,6,14,.3);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  font-family:var(--f-mono);text-align:center;white-space:nowrap;
+}
+.jogo-hud-item{display:grid;gap:3px;min-width:58px}
+.jogo-hud-item span{font-size:var(--fs-2xs);font-weight:600;letter-spacing:var(--track-label);color:var(--texto-2)}
+.jogo-hud-item strong{font-size:20px;font-weight:600;color:var(--texto);font-variant-numeric:tabular-nums}
+.jogo-hud-pontos strong{color:var(--dourado-claro)}
+.jogo-hud-combo strong{color:var(--texto-2);transition:color .2s,text-shadow .2s}
+.jogo-hud-combo.ativo strong{color:var(--aqua);text-shadow:0 0 12px rgba(56,189,227,.6)}
+.jogo-hud-item.urgente strong{color:var(--coral)}
+
+.jogo-sair{
+  position:absolute;top:20px;right:clamp(18px,3vw,38px);
+  padding:9px 16px;border:1px solid var(--controle-borda);border-radius:99px;
+  font:600 var(--fs-2xs) var(--f-mono);letter-spacing:var(--track-label);
+  color:var(--gold-claro);background:var(--controle-fundo);box-shadow:var(--controle-sombra);
+  transition:var(--controle-transicao);
+}
+.jogo-sair:hover,.jogo-sair:focus-visible{color:var(--controle-texto-ativo);box-shadow:var(--controle-sombra-ativa);outline:none}
+
+.jogo-dica{
+  position:absolute;left:50%;top:calc(50% + clamp(70px,12vh,110px));transform:translateX(-50%);
+  width:min(420px,86vw);text-align:center;
+  font:500 var(--fs-sm) var(--f-mono);letter-spacing:var(--track-tight);line-height:1.6;
+  color:var(--texto-2);text-shadow:0 1px 8px rgba(0,0,0,.6);
+}
+.jogo-contagem{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  font:700 clamp(64px,12vw,128px) var(--f-serif);color:var(--gold-claro);
+  text-shadow:0 4px 30px rgba(1,6,14,.6);
+  animation:jogo-contagem-pulso .8s ease-out both;
+}
+@keyframes jogo-contagem-pulso{
+  from{opacity:0;transform:translate(-50%,-50%) scale(1.35)}
+  to{opacity:1;transform:translate(-50%,-50%) scale(1)}
+}
+
+.jogo-resultado{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  /* É um <section>: anula a regra global que faz cada seção da home ocupar
+     uma tela inteira (min-height, flex e padding de 140px). */
+  display:block;min-height:0;max-width:none;
+  width:min(480px,calc(100vw - 32px));max-height:calc(100svh - 32px);overflow-y:auto;
+  padding:clamp(24px,4vw,36px);
+  border:1px solid rgba(174,181,183,.24);border-radius:24px;
+  background:rgba(3,12,20,.74);box-shadow:0 24px 60px rgba(1,6,14,.45);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  text-align:center;
+}
+.jogo-resultado h2{
+  font:600 clamp(26px,4vw,34px) var(--f-serif);color:var(--gold-claro);outline:none;
+}
+.jogo-resultado-pontos{display:grid;gap:4px;margin-top:18px}
+.jogo-resultado-pontos strong{
+  font:700 clamp(46px,9vw,64px) var(--f-serif);line-height:1;color:var(--dourado-claro);
+  font-variant-numeric:tabular-nums;
+}
+.jogo-resultado-pontos span,
+.jogo-resultado-numeros dt,
+.jogo-resultado-form label,
+.jogo-ranking h3{
+  font:600 var(--fs-2xs) var(--f-mono);letter-spacing:var(--track-wide);color:var(--texto-2);
+}
+.jogo-resultado-recorde{
+  margin-top:10px;font:600 var(--fs-xs) var(--f-mono);letter-spacing:var(--track-label);color:var(--aqua);
+}
+.jogo-resultado-numeros{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:22px 0;
+  padding:14px 0;border-block:1px solid var(--linha);
+}
+.jogo-resultado-numeros div{display:grid;gap:5px}
+.jogo-resultado-numeros dd{font:600 18px var(--f-mono);color:var(--texto);font-variant-numeric:tabular-nums}
+@media(max-width:420px){.jogo-resultado-numeros{grid-template-columns:repeat(2,1fr);row-gap:14px}}
+
+.jogo-resultado-form{display:grid;gap:8px;text-align:left}
+.jogo-resultado-form>div{display:flex;gap:8px}
+.jogo-resultado-form input{
+  flex:1;min-width:0;padding:11px 14px;border:1px solid var(--controle-borda);border-radius:12px;
+  font:500 var(--fs-sm) var(--f-mono);color:var(--texto);background:rgba(4,16,26,.6);
+}
+.jogo-resultado-form input:focus-visible{outline:none;border-color:var(--aqua)}
+.jogo-resultado-form input[aria-invalid="true"]{border-color:var(--coral)}
+.jogo-resultado-form button,
+.jogo-resultado-acoes button{
+  padding:11px 16px;border:1px solid var(--controle-borda);border-radius:12px;
+  font:600 var(--fs-2xs) var(--f-mono);letter-spacing:var(--track-label);white-space:nowrap;
+  color:var(--gold-claro);background:var(--controle-fundo);box-shadow:var(--controle-sombra);
+  transition:var(--controle-transicao);
+}
+.jogo-resultado-form button:hover:not(:disabled),.jogo-resultado-form button:focus-visible,
+.jogo-resultado-acoes button:hover,.jogo-resultado-acoes button:focus-visible{
+  color:var(--controle-texto-ativo);box-shadow:var(--controle-sombra-ativa);outline:none;
+}
+.jogo-resultado-form button:disabled{opacity:.5}
+.jogo-resultado-erro{font:500 var(--fs-xs) var(--f-mono);color:var(--coral)}
+.jogo-resultado-aviso{font:500 var(--fs-xs) var(--f-mono);line-height:1.6;color:var(--texto-2)}
+.jogo-resultado-aviso.sucesso{color:var(--aqua)}
+.jogo-resultado-form+.jogo-resultado-aviso{margin-top:10px}
+
+.jogo-ranking{margin-top:24px;text-align:left}
+.jogo-ranking h3{margin-bottom:10px}
+.jogo-ranking>p{font:500 var(--fs-xs) var(--f-mono);color:var(--texto-2)}
+.jogo-ranking ol{list-style:none;counter-reset:ranking;display:grid;gap:2px}
+.jogo-ranking li{
+  counter-increment:ranking;display:flex;align-items:baseline;gap:12px;
+  padding:7px 4px;border-bottom:1px solid rgba(133,142,145,.14);
+  font:500 var(--fs-sm) var(--f-mono);color:var(--texto);
+}
+.jogo-ranking li::before{
+  content:counter(ranking);width:22px;font-weight:700;color:var(--texto-2);font-variant-numeric:tabular-nums;
+}
+.jogo-ranking li:first-child::before{color:var(--dourado)}
+.jogo-ranking-nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jogo-ranking-pontos{font-weight:600;color:var(--gold-claro);font-variant-numeric:tabular-nums}
+
+.jogo-resultado-acoes{display:flex;justify-content:center;gap:10px;margin-top:24px;flex-wrap:wrap}
+
+@media(max-width:760px){
+  .jogo-hud{top:12px;gap:12px;padding:8px 14px}
+  .jogo-hud-item{min-width:0}
+  .jogo-hud-item strong{font-size:16px}
+  .jogo-sair{top:auto;bottom:52px;right:16px}
+}
+@media(max-width:420px){
+  .jogo-hud{left:12px;right:12px;transform:none;justify-content:space-between}
+}
+@media(prefers-reduced-motion:reduce){
+  .jogo-contagem{animation:none}
+  .jogo-lancador{transition:none}
+}

@@ -613,6 +613,14 @@ export function createOceanScene(canvas, { reducedMotion = false } = {}) {
     mouse.ativo = false;
   }
 
+  /* Um peixe recém-atingido ainda está espalhado em partículas: o torpedo
+     seguinte não deve contar como um acerto novo no mesmo alvo. */
+  const INTERVALO_ENTRE_ACERTOS_S = 1.2;
+
+  /**
+   * Testa se o torpedo em (clientX, clientY) atravessa uma criatura. Devolve
+   * `{ acertou, indice }`: `indice` é o slot da criatura atingida, ou -1.
+   */
   function handleTorpedoStep(clientX, clientY) {
     torpedoMundoDir
       .set((clientX / larguraViewport) * 2 - 1, -(clientY / alturaViewport) * 2 + 1, 0.5)
@@ -621,12 +629,14 @@ export function createOceanScene(canvas, { reducedMotion = false } = {}) {
       .normalize();
 
     let atingido = null;
+    let indiceAtingido = -1;
     let impactoX = 0;
     let impactoY = 0;
     let menorDistanciaRaio = Infinity;
-    criaturas.forEach((cr) => {
+    criaturas.forEach((cr, indice) => {
       const o = cr.obj;
       if (!o.visible || cr.transicao || o.material.opacity <= 0.05) return;
+      if (elapsed - (cr.ultimoAcerto ?? -Infinity) < INTERVALO_ENTRE_ACERTOS_S) return;
       const distanciaRaio = (o.position.z - cam.position.z) / torpedoMundoDir.z;
       if (distanciaRaio <= 0 || distanciaRaio >= menorDistanciaRaio) return;
       const mundoX = cam.position.x + torpedoMundoDir.x * distanciaRaio;
@@ -635,11 +645,13 @@ export function createOceanScene(canvas, { reducedMotion = false } = {}) {
       const raio = Math.max(3.4, cfg.def.organico.len * cfg.px * 0.72);
       if (Math.hypot(mundoX - o.position.x, mundoY - o.position.y) > raio) return;
       atingido = cr;
+      indiceAtingido = indice;
       impactoX = mundoX;
       impactoY = mundoY;
       menorDistanciaRaio = distanciaRaio;
     });
-    if (!atingido) return false;
+    if (!atingido) return { acertou: false, indice: -1 };
+    atingido.ultimoAcerto = elapsed;
 
     const o = atingido.obj;
     const cos = Math.cos(o.rotation.z);
@@ -661,7 +673,7 @@ export function createOceanScene(canvas, { reducedMotion = false } = {}) {
     }
     atingido.hoverEmMovimento = true;
     criarExplosao(impactoX, impactoY, o.position.z + 0.5);
-    return true;
+    return { acertou: true, indice: indiceAtingido };
   }
 
   function setScrollProgress(progress) {

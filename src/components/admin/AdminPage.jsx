@@ -14,11 +14,13 @@ import CommentsPanel from './CommentsPanel';
 import InboxPanel from './InboxPanel';
 import PricingPanel from './PricingPanel';
 import ProjectsPanel from './ProjectsPanel';
+import ScoresPanel from './ScoresPanel';
 
 const ABAS = [
   { value: 'projetos', label: 'Projetos' },
   { value: 'valores', label: 'Valores' },
   { value: 'avaliacoes', label: 'Avaliações' },
+  { value: 'ranking', label: 'Ranking' },
   { value: 'mensagens', label: 'Mensagens' },
 ];
 
@@ -232,6 +234,7 @@ function AdminPage({ onReady }) {
           {aba === 'projetos' && <ProjectsPanel />}
           {aba === 'valores' && <PricingPanel />}
           {aba === 'avaliacoes' && <CommentsPanel />}
+          {aba === 'ranking' && <ScoresPanel />}
           {aba === 'mensagens' && (
             <InboxPanel
               sinalNovaMensagem={sinalNovaMensagem}

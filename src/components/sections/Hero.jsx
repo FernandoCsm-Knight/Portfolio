@@ -1,10 +1,11 @@
 import { memo } from 'react';
 import { FaBrain, FaCube, FaGaugeHigh } from 'react-icons/fa6';
+import { GiTorpedo } from 'react-icons/gi';
 import { FANNAR_URL } from '../../data/seo';
 import { useI18n } from '../../i18n/context';
 import ScrollHint from './ScrollHint';
 
-function Hero() {
+function Hero({ onPlay }) {
   const { t } = useI18n();
   const competencias = [
     { label: t('hero.graphics'), Icone: FaCube },
@@ -46,6 +47,12 @@ function Hero() {
           </li>
         )))}
       </ul>
+      {onPlay && (
+        <button className="botao-jogar" type="button" onClick={onPlay} aria-label={t('game.playAria')}>
+          <GiTorpedo aria-hidden="true" />
+          <span>{t('game.play')}</span>
+        </button>
+      )}
       <ScrollHint />
     </section>
   );

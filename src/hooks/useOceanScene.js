@@ -43,7 +43,32 @@ export function useOceanScene(onReady) {
       return undefined;
     }
 
-    const detachViewport = attachViewportSync(api);
+    /* No modo de jogo a profundidade vem do relógio da partida, não da
+       rolagem. O viewportSync continua cuidando do resize, mas o progresso
+       que ele calcula (a partir de scrollY, travado em 0 durante o jogo) é
+       ignorado — sem isso qualquer resize devolveria a câmera à superfície. */
+    let profundidadeDoJogo = false;
+    const detachViewport = attachViewportSync({
+      resize: api.resize,
+      setScrollProgress: (progresso) => {
+        if (!profundidadeDoJogo) api.setScrollProgress(progresso);
+      },
+    });
+
+    function handleGameDepth(event) {
+      const { ativo, progresso } = event.detail ?? {};
+      profundidadeDoJogo = Boolean(ativo);
+      if (profundidadeDoJogo) {
+        api.setScrollProgress(progresso ?? 0);
+        return;
+      }
+      /* Fim de partida: a rolagem não se moveu, então nenhum evento de scroll
+         vai devolver a câmera — ela sobe de volta para onde a página está. */
+      const raiz = document.documentElement;
+      const scrollMax = raiz.scrollHeight - raiz.clientHeight;
+      api.setScrollProgress(scrollMax > 0 ? window.scrollY / scrollMax : 0);
+    }
+    window.addEventListener('ocean-game-depth', handleGameDepth);
 
     function handleSubmarineMove(event) {
       const posicao = event.detail;
@@ -64,7 +89,11 @@ export function useOceanScene(onReady) {
     function handleTorpedoStep(event) {
       const impacto = event.detail;
       if (!impacto || impacto.hit) return;
-      impacto.hit = api.handleTorpedoStep(impacto.clientX, impacto.clientY);
+      const { acertou, indice } = api.handleTorpedoStep(impacto.clientX, impacto.clientY);
+      impacto.hit = acertou;
+      if (acertou) {
+        window.dispatchEvent(new CustomEvent('ocean-creature-hit', { detail: { indice } }));
+      }
     }
     window.addEventListener('ocean-torpedo-step', handleTorpedoStep);
 
@@ -124,6 +153,7 @@ export function useOceanScene(onReady) {
       document.documentElement.removeEventListener('pointerleave', handlePointerLeave);
       window.dispatchEvent(new CustomEvent('ocean-fish-hover', { detail: { active: false } }));
       window.removeEventListener('ocean-torpedo-step', handleTorpedoStep);
+      window.removeEventListener('ocean-game-depth', handleGameDepth);
       api.dispose();
     };
   }, [onReady]);
