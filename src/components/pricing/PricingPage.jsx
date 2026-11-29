@@ -3,6 +3,7 @@ import { FaPaperPlane, FaRegClock } from 'react-icons/fa';
 import { detectCountry } from '../../services/geo';
 import {
   formatAmount,
+  formatAmountParts,
   listRatesForCountry,
   localizeRate,
   pricingConfigured,
@@ -67,6 +68,10 @@ export default function PricingPage({ onReady }) {
     [linhas, locale],
   );
 
+  /* A régua de cada cartão marca o valor em relação ao maior da tabela: dá a
+     escala entre as modalidades sem precisar ler os números. */
+  const maiorValor = Math.max(0, ...tarifas.map((tarifa) => tarifa.amount));
+
   /* Se a linha exibida nomeia o país do visitante, a tabela é do mercado dele;
      caso contrário caiu no curinga e o rótulo precisa dizer isso. */
   const mercadoLocal = Boolean(pais) && linhas.some((row) => row.markets?.includes(pais));
@@ -81,9 +86,11 @@ export default function PricingPage({ onReady }) {
       <div className="sobre-overlay contato-overlay" aria-hidden="true" />
 
       <main className="precos-page">
+        {/* Anéis de sonar atrás da tabela: o mesmo instrumento do menu do site. */}
+        <div className="precos-sonar" aria-hidden="true" />
+
         <header className="precos-cabecalho">
           <h1>{t('pricing.title')}</h1>
-          <p className="precos-intro">{t('pricing.intro')}</p>
           {tarifas.length > 0 && (
             <p className="precos-mercado">
               <FaRegClock aria-hidden="true" />
@@ -107,19 +114,38 @@ export default function PricingPage({ onReady }) {
 
         {tarifas.length > 0 && (
           <ul className="precos-lista">
-            {tarifas.map((tarifa) => (
-              <li
-                key={tarifa.id}
-                className={`preco-card glass-card${tarifa.featured ? ' destaque' : ''}`}
-              >
-                <h2>{tarifa.title}</h2>
-                <p className="preco-valor">
-                  <strong>{formatAmount(tarifa.amount, tarifa.currency, localeTag)}</strong>
-                  <span>{t('pricing.perHour')}</span>
-                </p>
-                <p className="preco-descricao">{tarifa.description}</p>
-              </li>
-            ))}
+            {tarifas.map((tarifa, indice) => {
+              const { simbolo, numero, simboloAntes } = formatAmountParts(
+                tarifa.amount, tarifa.currency, localeTag,
+              );
+              const marca = maiorValor > 0 ? Math.max(6, (tarifa.amount / maiorValor) * 100) : 0;
+              return (
+                <li
+                  key={tarifa.id}
+                  className={`preco-card glass-card${tarifa.featured ? ' destaque' : ''}`}
+                >
+                  <span className="preco-numero" aria-hidden="true">
+                    {String(indice + 1).padStart(2, '0')}
+                  </span>
+                  <h2>{tarifa.title}</h2>
+                  <p className="preco-valor">
+                    <span className="sr-only">
+                      {formatAmount(tarifa.amount, tarifa.currency, localeTag)} {t('pricing.perHour')}
+                    </span>
+                    <strong aria-hidden="true">
+                      {simboloAntes && <span className="preco-moeda">{simbolo}</span>}
+                      {numero}
+                      {!simboloAntes && <span className="preco-moeda">{simbolo}</span>}
+                    </strong>
+                    <span className="preco-unidade" aria-hidden="true">{t('pricing.perHour')}</span>
+                  </p>
+                  <div className="preco-regua" aria-hidden="true">
+                    <i style={{ '--marca': `${marca}%` }} />
+                  </div>
+                  <p className="preco-descricao">{tarifa.description}</p>
+                </li>
+              );
+            })}
           </ul>
         )}
 

@@ -46,6 +46,38 @@ export function formatAmount(amount, currency, localeTag) {
 }
 
 /**
+ * O mesmo valor de `formatAmount`, separado em símbolo e número para que a
+ * página possa desenhar cada um com seu peso. `simboloAntes` respeita o
+ * idioma: "R$ 150" e "$150" põem o símbolo antes, "150 €" depois.
+ *
+ * @returns {{ simbolo: string, numero: string, simboloAntes: boolean }}
+ */
+export function formatAmountParts(amount, currency, localeTag) {
+  const valor = Number(amount);
+  try {
+    const partes = new Intl.NumberFormat(localeTag, {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: Number.isInteger(valor) ? 0 : 2,
+      maximumFractionDigits: 2,
+    }).formatToParts(valor);
+    const indiceSimbolo = partes.findIndex((p) => p.type === 'currency');
+    const indiceNumero = partes.findIndex((p) => p.type === 'integer');
+    const numero = partes
+      .filter((p) => ['integer', 'group', 'decimal', 'fraction', 'minusSign'].includes(p.type))
+      .map((p) => p.value)
+      .join('');
+    return {
+      simbolo: partes[indiceSimbolo]?.value ?? currency,
+      numero,
+      simboloAntes: indiceSimbolo < indiceNumero,
+    };
+  } catch {
+    return { simbolo: currency, numero: String(valor), simboloAntes: true };
+  }
+}
+
+/**
  * Linhas ativas que valem para `country`, já filtradas no servidor: o visitante
  * recebe a tarifa do mercado dele e a padrão, e não a tabela dos outros países.
  *
