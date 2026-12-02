@@ -13,7 +13,6 @@ import { TRANSLATIONS } from '../src/i18n/translations.js'
 import { PUBLICACOES } from '../src/data/sobre.js'
 import { CV_LINKS } from '../src/data/socialLinks.js'
 import { FANNAR_URL, ROUTE_META, SITE_URL } from '../src/data/seo.js'
-import { isFannarPage } from '../src/fannar/vitePlugin.js'
 
 const SITE = SITE_URL
 const NAME = "Fernando Campos Silva Dal' Maria"
@@ -210,10 +209,7 @@ export function llmsContent(env) {
 
   return {
     name: 'llms-content',
-    async transformIndexHtml(html, ctx) {
-      /* As páginas do módulo Fannar têm o próprio fallback
-         (src/fannar/vitePlugin.js). */
-      if (isFannarPage(ctx.path)) return html
+    async transformIndexHtml(html) {
       const fallback = buildFallbackHtml(await loadProjects(), contacts)
       return html.replace('<div id="root"></div>', `<div id="root">${fallback}</div>`)
     },
