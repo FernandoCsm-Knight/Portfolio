@@ -20,6 +20,26 @@
       "source": "/contato",
       "destination": "/contact",
       "permanent": true
+    },
+    {
+      "source": "/fannar.html",
+      "destination": "https://fannar.fernandocsdm.com/",
+      "permanent": true
+    },
+    {
+      "source": "/fannar-metodo.html",
+      "destination": "https://fannar.fernandocsdm.com/metodo",
+      "permanent": true
+    },
+    {
+      "source": "/fannar/docs/:path*",
+      "destination": "https://fannar.fernandocsdm.com/docs/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/fannar/:path*",
+      "destination": "https://fannar.fernandocsdm.com/",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -49,24 +69,6 @@
     }
   ],
   "headers": [
-    {
-      "source": "/fannar/llms.txt",
-      "headers": [
-        {
-          "key": "Content-Type",
-          "value": "text/markdown; charset=utf-8"
-        }
-      ]
-    },
-    {
-      "source": "/fannar/casos/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=604800"
-        }
-      ]
-    },
     {
       "source": "/llms(-full)?.txt",
       "headers": [
