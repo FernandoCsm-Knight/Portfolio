@@ -32,12 +32,12 @@
       "permanent": true
     },
     {
-      "source": "/fannar/docs/:path*",
-      "destination": "https://fannar.fernandocsdm.com/docs/:path*",
+      "source": "/fannar/docs/(.*)",
+      "destination": "https://fannar.fernandocsdm.com/docs/$1",
       "permanent": true
     },
     {
-      "source": "/fannar/:path*",
+      "source": "/fannar/(.*)",
       "destination": "https://fannar.fernandocsdm.com/",
       "permanent": true
     }
